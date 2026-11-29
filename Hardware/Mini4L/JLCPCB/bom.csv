@@ -1,0 +1,42 @@
+﻿Designator,Footprint,Quantity,Value,LCSC Part #
+"C1, C12",1206,2,100uF,C15008
+"C10, C2, C7",0402,3,100nF,C1525
+"C11, C3",0603,2,10uF,C19702
+"C13, C14, C15, C16, C17, C18, C6, C8, C9",0603,9,10u,C19702
+"C4, C5",0402,2,100n,C1525
+"FB1, FB2",0603,2,FerriteBead_Small,C21189
+"H1, H2, H3, H4",MountingHole_3.2mm_M3,4,MountingHole,
+J1,PinHeader_1x07_P2.54mm_Vertical,1,MAX98357a (ext),
+J10,JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical,1,Rot. Enc.,C157993
+J11,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Reset,C131337
+J12,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Btn Next,C131337
+J13,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Btn 4,C131337
+J14,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Btn 5,C131337
+J15,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Speaker,C131337
+"J16, J5",PinHeader_1x16_P2.54mm_Vertical,2,Conn_01x16,
+J2,JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical,1,Headphones,C131342
+J3,PinSocket_2x08_P2.54mm_Vertical,1,Ext,
+J4,JST_PH_B10B-PH-K_1x10_P2.00mm_Vertical,1,RFID,C158038
+J6,JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical,1,Neopixel,C131339
+J7,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Btn Prev,C131337
+J8,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,1,Btn Pplay,C131337
+J9,JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical,1,i2c extern,C157993
+JP1,SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm_NumberLabels,1,RFID_Powerselect,
+"JP2, JP3",SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm_NumberLabels,2,Jumper_3_Open,
+JP4,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,1,SolderJ_Open,
+JP7,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,1,Channel-select,
+Q1,SOT-23,1,AO3401A,C15127
+"R1, R4",0402,2,4.7k,C25900
+R10,0805,1,68k,C17801
+"R11, R12, R2",0402,3,10k,C25744
+"R13, R8, R9",0805,3,100k,C149504
+R15,0402,1,150k,C25755
+R16,0402,1,470k,C25790
+R17,0402,1,"2,2k",C25879
+"R19, R6",0402,2,1k,C11702
+"R20, R21",0603,2,0R,C21189
+R3,0402,1,100k,C25741
+SW1,K2-1102AQ-C4CW-01,1,Reset,C127680
+U1,TSSOP-24_4.4x7.8mm_P0.65mm,1,PCA9555PW,C2652295
+U3,SDSlot-CTF-11081-P,1,SD-CTF-11081-P,C91145
+U4,MAX98357AETE_Via,1,MAX98357A,C910544

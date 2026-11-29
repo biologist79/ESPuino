@@ -1,0 +1,1408 @@
+EESchema Schematic File Version 4
+EELAYER 30 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "UDA1334A/TDA1308 Headphones-PCB for ESPuino"
+Date ""
+Rev "2"
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L Audio:UDA1334ATS U1
+U 1 1 61AACD1B
+P 2850 3100
+F 0 "U1" H 3400 3200 50  0000 C CNN
+F 1 "UDA1334ATS" H 3500 3100 50  0000 C CNN
+F 2 "Package_SO:SSOP-16_4.4x5.2mm_P0.65mm" H 2850 3100 50  0001 C CNN
+F 3 "http://www.nxp.com/docs/en/data-sheet/UDA1334ATS.pdf" H 2850 3100 50  0001 C CNN
+F 4 "http://www.nxp.com/docs/en/data-sheet/UDA1334ATS.pdf" H 2850 3100 50  0001 C CNN "Datasheet"
+F 5 "U1" H 2850 3100 50  0001 C CNN "Reference"
+F 6 "UDA1334ATS" H 2850 3100 50  0001 C CNN "Value"
+	1    2850 3100
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:C_Small C5
+U 1 1 61AB18DB
+P 3450 3600
+F 0 "C5" H 3350 3650 50  0000 L CNN
+F 1 "100nF" H 3300 3500 50  0000 L CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 3450 3600 50  0001 C CNN
+F 3 "~" H 3450 3600 50  0001 C CNN
+F 4 "~" H 3450 3600 50  0001 C CNN "Datasheet"
+F 5 "C5" H 3450 3600 50  0001 C CNN "Reference"
+F 6 "100nF" H 3450 3600 50  0001 C CNN "Value"
+	1    3450 3600
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:C_Small C6
+U 1 1 61AB1E5F
+P 3650 3600
+F 0 "C6" H 3650 3650 50  0000 L CNN
+F 1 "10uF" H 3650 3500 50  0000 L CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 3650 3600 50  0001 C CNN
+F 3 "~" H 3650 3600 50  0001 C CNN
+F 4 "~" H 3650 3600 50  0001 C CNN "Datasheet"
+F 5 "C6" H 3650 3600 50  0001 C CNN "Reference"
+F 6 "10uF" H 3650 3600 50  0001 C CNN "Value"
+	1    3650 3600
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GNDA #PWR011
+U 1 1 61AB2395
+P 3550 4100
+F 0 "#PWR011" H 3550 3850 50  0001 C CNN
+F 1 "GNDA" H 3555 3927 50  0000 C CNN
+F 2 "" H 3550 4100 50  0001 C CNN
+F 3 "" H 3550 4100 50  0001 C CNN
+	1    3550 4100
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	3350 3400 3450 3400
+Wire Wire Line
+	3450 3400 3450 3500
+Wire Wire Line
+	3450 3400 3650 3400
+Wire Wire Line
+	3650 3400 3650 3500
+Connection ~ 3450 3400
+Wire Wire Line
+	3450 3700 3450 3850
+Wire Wire Line
+	3450 3850 3550 3850
+Wire Wire Line
+	3550 3850 3650 3850
+Wire Wire Line
+	3650 3850 3650 3700
+Connection ~ 3550 3850
+$Comp
+L power:GNDA #PWR013
+U 1 1 61AB0B73
+P 4000 3150
+F 0 "#PWR013" H 4000 2900 50  0001 C CNN
+F 1 "GNDA" H 4005 2977 50  0000 C CNN
+F 2 "" H 4000 3150 50  0001 C CNN
+F 3 "" H 4000 3150 50  0001 C CNN
+	1    4000 3150
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:CP C8
+U 1 1 61AAE4A0
+P 3750 2900
+F 0 "C8" V 4005 2900 50  0000 C CNN
+F 1 "47uF" V 3914 2900 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 3788 2750 50  0001 C CNN
+F 3 "~" H 3750 2900 50  0001 C CNN
+F 4 "~" H 3750 2900 50  0001 C CNN "Datasheet"
+F 5 "C8" H 3750 2900 50  0001 C CNN "Reference"
+F 6 "47uF" H 3750 2900 50  0001 C CNN "Value"
+	1    3750 2900
+	0    -1   -1   0   
+$EndComp
+$Comp
+L Device:R_Small R7
+U 1 1 61AB4710
+P 4000 3050
+F 0 "R7" H 4059 3096 50  0000 L CNN
+F 1 "220k" H 4059 3005 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 4000 3050 50  0001 C CNN
+F 3 "~" H 4000 3050 50  0001 C CNN
+F 4 "~" H 4000 3050 50  0001 C CNN "Datasheet"
+F 5 "R7" H 4000 3050 50  0001 C CNN "Reference"
+F 6 "220k" H 4000 3050 50  0001 C CNN "Value"
+	1    4000 3050
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:R_Small R9
+U 1 1 61AB4D02
+P 4200 2900
+F 0 "R9" V 4004 2900 50  0000 C CNN
+F 1 "100" V 4095 2900 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 4200 2900 50  0001 C CNN
+F 3 "~" H 4200 2900 50  0001 C CNN
+F 4 "~" H 4200 2900 50  0001 C CNN "Datasheet"
+F 5 "R9" H 4200 2900 50  0001 C CNN "Reference"
+F 6 "100" H 4200 2900 50  0001 C CNN "Value"
+	1    4200 2900
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:C_Small C10
+U 1 1 61AB59A0
+P 4400 3050
+F 0 "C10" H 4492 3096 50  0000 L CNN
+F 1 "10nF" H 4492 3005 50  0000 L CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 4400 3050 50  0001 C CNN
+F 3 "~" H 4400 3050 50  0001 C CNN
+F 4 "~" H 4400 3050 50  0001 C CNN "Datasheet"
+F 5 "C10" H 4400 3050 50  0001 C CNN "Reference"
+F 6 "10nF" H 4400 3050 50  0001 C CNN "Value"
+	1    4400 3050
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GNDA #PWR015
+U 1 1 61AB68D3
+P 4400 3150
+F 0 "#PWR015" H 4400 2900 50  0001 C CNN
+F 1 "GNDA" H 4405 2977 50  0000 C CNN
+F 2 "" H 4400 3150 50  0001 C CNN
+F 3 "" H 4400 3150 50  0001 C CNN
+	1    4400 3150
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GNDA #PWR012
+U 1 1 61ABA20D
+P 4000 2450
+F 0 "#PWR012" H 4000 2200 50  0001 C CNN
+F 1 "GNDA" H 4005 2277 50  0000 C CNN
+F 2 "" H 4000 2450 50  0001 C CNN
+F 3 "" H 4000 2450 50  0001 C CNN
+	1    4000 2450
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:CP C7
+U 1 1 61ABA217
+P 3750 2200
+F 0 "C7" V 4005 2200 50  0000 C CNN
+F 1 "47uF" V 3914 2200 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 3788 2050 50  0001 C CNN
+F 3 "~" H 3750 2200 50  0001 C CNN
+F 4 "~" H 3750 2200 50  0001 C CNN "Datasheet"
+F 5 "C7" H 3750 2200 50  0001 C CNN "Reference"
+F 6 "47uF" H 3750 2200 50  0001 C CNN "Value"
+	1    3750 2200
+	0    -1   -1   0   
+$EndComp
+$Comp
+L Device:R_Small R6
+U 1 1 61ABA221
+P 4000 2350
+F 0 "R6" H 4059 2396 50  0000 L CNN
+F 1 "220k" H 4059 2305 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 4000 2350 50  0001 C CNN
+F 3 "~" H 4000 2350 50  0001 C CNN
+F 4 "~" H 4000 2350 50  0001 C CNN "Datasheet"
+F 5 "R6" H 4000 2350 50  0001 C CNN "Reference"
+F 6 "220k" H 4000 2350 50  0001 C CNN "Value"
+	1    4000 2350
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:R_Small R8
+U 1 1 61ABA22B
+P 4200 2200
+F 0 "R8" V 4004 2200 50  0000 C CNN
+F 1 "100" V 4095 2200 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 4200 2200 50  0001 C CNN
+F 3 "~" H 4200 2200 50  0001 C CNN
+F 4 "~" H 4200 2200 50  0001 C CNN "Datasheet"
+F 5 "R8" H 4200 2200 50  0001 C CNN "Reference"
+F 6 "100" H 4200 2200 50  0001 C CNN "Value"
+	1    4200 2200
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:C_Small C9
+U 1 1 61ABA235
+P 4400 2350
+F 0 "C9" H 4492 2396 50  0000 L CNN
+F 1 "10nF" H 4492 2305 50  0000 L CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 4400 2350 50  0001 C CNN
+F 3 "~" H 4400 2350 50  0001 C CNN
+F 4 "~" H 4400 2350 50  0001 C CNN "Datasheet"
+F 5 "C9" H 4400 2350 50  0001 C CNN "Reference"
+F 6 "10nF" H 4400 2350 50  0001 C CNN "Value"
+	1    4400 2350
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GNDA #PWR014
+U 1 1 61ABA243
+P 4400 2450
+F 0 "#PWR014" H 4400 2200 50  0001 C CNN
+F 1 "GNDA" H 4405 2277 50  0000 C CNN
+F 2 "" H 4400 2450 50  0001 C CNN
+F 3 "" H 4400 2450 50  0001 C CNN
+	1    4400 2450
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	3350 2900 3600 2900
+Wire Wire Line
+	3350 2800 3600 2800
+Wire Wire Line
+	3600 2800 3600 2200
+Text GLabel 4700 2200 2    50   Output ~ 0
+PreOutL
+Text GLabel 4700 2900 2    50   Output ~ 0
+PreOutR
+Wire Wire Line
+	3900 2900 4000 2900
+Wire Wire Line
+	3900 2200 4000 2200
+Wire Wire Line
+	4000 2250 4000 2200
+Connection ~ 4000 2200
+Wire Wire Line
+	4000 2200 4100 2200
+Wire Wire Line
+	4000 2950 4000 2900
+Connection ~ 4000 2900
+Wire Wire Line
+	4000 2900 4100 2900
+Wire Wire Line
+	4300 2900 4400 2900
+Wire Wire Line
+	4400 2950 4400 2900
+Connection ~ 4400 2900
+Wire Wire Line
+	4400 2900 4700 2900
+Wire Wire Line
+	4300 2200 4400 2200
+Wire Wire Line
+	4400 2250 4400 2200
+Connection ~ 4400 2200
+Wire Wire Line
+	4400 2200 4700 2200
+$Comp
+L power:+3.3V #PWR04
+U 1 1 61AD420E
+P 2400 950
+F 0 "#PWR04" H 2400 800 50  0001 C CNN
+F 1 "+3.3V" H 2415 1123 50  0000 C CNN
+F 2 "" H 2400 950 50  0001 C CNN
+F 3 "" H 2400 950 50  0001 C CNN
+	1    2400 950 
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+3.3V #PWR010
+U 1 1 61AD59CA
+P 3550 950
+F 0 "#PWR010" H 3550 800 50  0001 C CNN
+F 1 "+3.3V" H 3565 1123 50  0000 C CNN
+F 2 "" H 3550 950 50  0001 C CNN
+F 3 "" H 3550 950 50  0001 C CNN
+	1    3550 950 
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GNDA #PWR08
+U 1 1 61AD6CB7
+P 3150 1150
+F 0 "#PWR08" H 3150 900 50  0001 C CNN
+F 1 "GNDA" H 3155 977 50  0000 C CNN
+F 2 "" H 3150 1150 50  0001 C CNN
+F 3 "" H 3150 1150 50  0001 C CNN
+	1    3150 1150
+	-1   0    0    1   
+$EndComp
+$Comp
+L Device:C_Small C3
+U 1 1 61AD76A5
+P 3350 1300
+F 0 "C3" V 3121 1300 50  0000 C CNN
+F 1 "10uF" V 3212 1300 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 3350 1300 50  0001 C CNN
+F 3 "~" H 3350 1300 50  0001 C CNN
+F 4 "~" H 3350 1300 50  0001 C CNN "Datasheet"
+F 5 "C3" H 3350 1300 50  0001 C CNN "Reference"
+F 6 "10uF" H 3350 1300 50  0001 C CNN "Value"
+	1    3350 1300
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	3550 1150 3550 1300
+Wire Wire Line
+	3150 1300 3150 1150
+$Comp
+L Device:C_Small C4
+U 1 1 61ADAA3D
+P 3350 1500
+F 0 "C4" V 3300 1600 50  0000 C CNN
+F 1 "100nF" V 3450 1500 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 3350 1500 50  0001 C CNN
+F 3 "~" H 3350 1500 50  0001 C CNN
+F 4 "~" H 3350 1500 50  0001 C CNN "Datasheet"
+F 5 "C4" H 3350 1500 50  0001 C CNN "Reference"
+F 6 "100nF" H 3350 1500 50  0001 C CNN "Value"
+	1    3350 1500
+	0    1    1    0   
+$EndComp
+$Comp
+L power:VSSA #PWR07
+U 1 1 61ADB671
+P 2950 3800
+F 0 "#PWR07" H 2950 3650 50  0001 C CNN
+F 1 "VSSA" H 2850 3850 50  0000 C CNN
+F 2 "" H 2950 3800 50  0001 C CNN
+F 3 "" H 2950 3800 50  0001 C CNN
+	1    2950 3800
+	-1   0    0    1   
+$EndComp
+$Comp
+L power:VSSA #PWR09
+U 1 1 61ADCA94
+P 3150 1650
+F 0 "#PWR09" H 3150 1500 50  0001 C CNN
+F 1 "VSSA" H 3165 1823 50  0000 C CNN
+F 2 "" H 3150 1650 50  0001 C CNN
+F 3 "" H 3150 1650 50  0001 C CNN
+	1    3150 1650
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	3150 1300 3150 1500
+Connection ~ 3150 1300
+Wire Wire Line
+	3150 1500 3150 1650
+Connection ~ 3150 1500
+Wire Wire Line
+	3550 1300 3550 1500
+Connection ~ 3550 1300
+$Comp
+L power:GND #PWR06
+U 1 1 61ADE5CF
+P 2950 1450
+F 0 "#PWR06" H 2950 1200 50  0001 C CNN
+F 1 "GND" H 2955 1277 50  0000 C CNN
+F 2 "" H 2950 1450 50  0001 C CNN
+F 3 "" H 2950 1450 50  0001 C CNN
+	1    2950 1450
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:Ferrite_Bead_Small FB1
+U 1 1 61ADF582
+P 3050 1300
+F 0 "FB1" V 2813 1300 50  0000 C CNN
+F 1 "FB" V 2904 1300 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" V 2980 1300 50  0001 C CNN
+F 3 "~" H 3050 1300 50  0001 C CNN
+F 4 "~" H 3050 1300 50  0001 C CNN "Datasheet"
+F 5 "FB1" H 3050 1300 50  0001 C CNN "Reference"
+F 6 "FB" H 3050 1300 50  0001 C CNN "Value"
+	1    3050 1300
+	0    1    1    0   
+$EndComp
+Connection ~ 3550 1500
+$Comp
+L power:VSS #PWR05
+U 1 1 61AE9888
+P 2850 3800
+F 0 "#PWR05" H 2850 3650 50  0001 C CNN
+F 1 "VSS" H 2865 3973 50  0000 C CNN
+F 2 "" H 2850 3800 50  0001 C CNN
+F 3 "" H 2850 3800 50  0001 C CNN
+	1    2850 3800
+	-1   0    0    1   
+$EndComp
+$Comp
+L Device:C_Small C2
+U 1 1 61AEB83F
+P 2200 1500
+F 0 "C2" V 2250 1600 50  0000 C CNN
+F 1 "100nF" V 2350 1500 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 2200 1500 50  0001 C CNN
+F 3 "~" H 2200 1500 50  0001 C CNN
+F 4 "~" H 2200 1500 50  0001 C CNN "Datasheet"
+F 5 "C2" H 2200 1500 50  0001 C CNN "Reference"
+F 6 "100nF" H 2200 1500 50  0001 C CNN "Value"
+	1    2200 1500
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:C_Small C1
+U 1 1 61AEAFCD
+P 2200 1300
+F 0 "C1" V 1971 1300 50  0000 C CNN
+F 1 "10uF" V 2062 1300 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 2200 1300 50  0001 C CNN
+F 3 "~" H 2200 1300 50  0001 C CNN
+F 4 "~" H 2200 1300 50  0001 C CNN "Datasheet"
+F 5 "C1" H 2200 1300 50  0001 C CNN "Reference"
+F 6 "10uF" H 2200 1300 50  0001 C CNN "Value"
+	1    2200 1300
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	2100 1300 2000 1300
+Wire Wire Line
+	2000 1300 2000 1500
+Wire Wire Line
+	2000 1500 2100 1500
+Wire Wire Line
+	2300 1500 2400 1500
+Wire Wire Line
+	2300 1300 2400 1300
+$Comp
+L power:GND #PWR01
+U 1 1 61AF5551
+P 1700 1450
+F 0 "#PWR01" H 1700 1200 50  0001 C CNN
+F 1 "GND" H 1705 1277 50  0000 C CNN
+F 2 "" H 1700 1450 50  0001 C CNN
+F 3 "" H 1700 1450 50  0001 C CNN
+	1    1700 1450
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2000 1500 2000 1650
+Connection ~ 2000 1500
+$Comp
+L power:VSS #PWR03
+U 1 1 61AFD09A
+P 2000 1650
+F 0 "#PWR03" H 2000 1500 50  0001 C CNN
+F 1 "VSS" H 2015 1823 50  0000 C CNN
+F 2 "" H 2000 1650 50  0001 C CNN
+F 3 "" H 2000 1650 50  0001 C CNN
+	1    2000 1650
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	2850 2400 2850 2300
+Wire Wire Line
+	2850 2050 2400 2050
+Wire Wire Line
+	2950 2400 2950 2300
+Wire Wire Line
+	2950 2050 3550 2050
+Wire Wire Line
+	3550 1500 3550 2050
+Wire Wire Line
+	3450 1300 3550 1300
+Wire Wire Line
+	3450 1500 3550 1500
+Wire Wire Line
+	3150 1500 3250 1500
+Wire Wire Line
+	3150 1300 3250 1300
+Connection ~ 2400 1500
+Wire Wire Line
+	2400 1300 2400 1500
+Wire Wire Line
+	2400 1500 2400 2050
+Text GLabel 2350 3300 0    50   Input ~ 0
+MUTE
+$Comp
+L Device:R_Small R5
+U 1 1 61B142E4
+P 2200 3850
+F 0 "R5" H 2200 3700 50  0000 R CNN
+F 1 "10k" H 2250 3950 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 2200 3850 50  0001 C CNN
+F 3 "~" H 2200 3850 50  0001 C CNN
+F 4 "~" H 2200 3850 50  0001 C CNN "Datasheet"
+F 5 "R5" H 2200 3850 50  0001 C CNN "Reference"
+F 6 "10k" H 2200 3850 50  0001 C CNN "Value"
+	1    2200 3850
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	2350 3500 2200 3500
+Wire Wire Line
+	2200 3500 2200 3750
+$Comp
+L Device:R_Small R4
+U 1 1 61B15F83
+P 2050 3850
+F 0 "R4" H 2050 3700 50  0000 R CNN
+F 1 "10k" H 2100 3950 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 2050 3850 50  0001 C CNN
+F 3 "~" H 2050 3850 50  0001 C CNN
+F 4 "~" H 2050 3850 50  0001 C CNN "Datasheet"
+F 5 "R4" H 2050 3850 50  0001 C CNN "Reference"
+F 6 "10k" H 2050 3850 50  0001 C CNN "Value"
+	1    2050 3850
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	2350 3400 2050 3400
+Wire Wire Line
+	2050 3400 2050 3750
+$Comp
+L Device:R_Small R3
+U 1 1 61B1761D
+P 1750 3850
+F 0 "R3" H 1750 3700 50  0000 R CNN
+F 1 "10k" H 1800 3950 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1750 3850 50  0001 C CNN
+F 3 "~" H 1750 3850 50  0001 C CNN
+F 4 "~" H 1750 3850 50  0001 C CNN "Datasheet"
+F 5 "R3" H 1750 3850 50  0001 C CNN "Reference"
+F 6 "10k" H 1750 3850 50  0001 C CNN "Value"
+	1    1750 3850
+	-1   0    0    1   
+$EndComp
+$Comp
+L Device:R_Small R2
+U 1 1 61B17C20
+P 1600 3850
+F 0 "R2" H 1600 3700 50  0000 R CNN
+F 1 "10k" H 1650 3950 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1600 3850 50  0001 C CNN
+F 3 "~" H 1600 3850 50  0001 C CNN
+F 4 "~" H 1600 3850 50  0001 C CNN "Datasheet"
+F 5 "R2" H 1600 3850 50  0001 C CNN "Reference"
+F 6 "10k" H 1600 3850 50  0001 C CNN "Value"
+	1    1600 3850
+	-1   0    0    1   
+$EndComp
+$Comp
+L Device:R_Small R1
+U 1 1 61B185A6
+P 1450 3850
+F 0 "R1" H 1450 3700 50  0000 R CNN
+F 1 "10k" H 1500 3950 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1450 3850 50  0001 C CNN
+F 3 "~" H 1450 3850 50  0001 C CNN
+F 4 "~" H 1450 3850 50  0001 C CNN "Datasheet"
+F 5 "R1" H 1450 3850 50  0001 C CNN "Reference"
+F 6 "10k" H 1450 3850 50  0001 C CNN "Value"
+	1    1450 3850
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	2350 3200 1750 3200
+Wire Wire Line
+	1750 3200 1750 3750
+Wire Wire Line
+	2350 3100 1600 3100
+Wire Wire Line
+	1600 3100 1600 3750
+Wire Wire Line
+	2350 3000 1450 3000
+Wire Wire Line
+	1450 3000 1450 3750
+$Comp
+L power:GND #PWR02
+U 1 1 61B1C887
+P 1900 4200
+F 0 "#PWR02" H 1900 3950 50  0001 C CNN
+F 1 "GND" H 1905 4027 50  0000 C CNN
+F 2 "" H 1900 4200 50  0001 C CNN
+F 3 "" H 1900 4200 50  0001 C CNN
+	1    1900 4200
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1450 3950 1450 4200
+Wire Wire Line
+	1450 4200 1600 4200
+Wire Wire Line
+	1900 4200 2050 4200
+Wire Wire Line
+	2200 4200 2200 3950
+Connection ~ 1900 4200
+Wire Wire Line
+	2050 3950 2050 4200
+Connection ~ 2050 4200
+Wire Wire Line
+	2050 4200 2200 4200
+Wire Wire Line
+	1750 3950 1750 4200
+Connection ~ 1750 4200
+Wire Wire Line
+	1750 4200 1900 4200
+Wire Wire Line
+	1600 3950 1600 4200
+Connection ~ 1600 4200
+Wire Wire Line
+	1600 4200 1750 4200
+Text GLabel 2350 2600 0    50   Input ~ 0
+BCLK
+Text GLabel 2350 2700 0    50   Input ~ 0
+WS
+Text GLabel 2350 2800 0    50   Input ~ 0
+DIN
+$Comp
+L Eigene~Bauteile:PJ306B U2
+U 1 1 619515A0
+P 6950 2300
+F 0 "U2" H 7475 2515 50  0000 C CNN
+F 1 "PJ306B" H 7475 2424 50  0000 C CNN
+F 2 "Eigene Footprints:PJ306B" H 6950 2300 50  0001 C CNN
+F 3 "" H 6950 2300 50  0001 C CNN
+F 4 "U2" H 6950 2300 50  0001 C CNN "Reference"
+F 5 "PJ306B" H 6950 2300 50  0001 C CNN "Value"
+F 6 "" H 6950 2300 50  0001 C CNN "Datasheet"
+	1    6950 2300
+	1    0    0    -1  
+$EndComp
+Text GLabel 6950 3050 0    50   Input ~ 0
+HeadphonesOutL
+Text GLabel 6950 2650 0    50   Input ~ 0
+HeadphonesOutR
+NoConn ~ 6950 2750
+NoConn ~ 6950 2950
+NoConn ~ 8000 2800
+NoConn ~ 8000 2900
+NoConn ~ 8000 3000
+$Comp
+L power:GND #PWR016
+U 1 1 61964315
+P 7500 3600
+F 0 "#PWR016" H 7500 3350 50  0001 C CNN
+F 1 "GND" H 7505 3427 50  0000 C CNN
+F 2 "" H 7500 3600 50  0001 C CNN
+F 3 "" H 7500 3600 50  0001 C CNN
+	1    7500 3600
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	7500 3350 7500 3500
+Wire Wire Line
+	7500 3500 8150 3500
+Wire Wire Line
+	8150 3500 8150 2600
+Wire Wire Line
+	8150 2600 8000 2600
+Connection ~ 7500 3500
+Wire Wire Line
+	7500 3500 7500 3600
+$Comp
+L Jumper:SolderJumper_3_Open JP1
+U 1 1 6196C5FF
+P 8600 2600
+F 0 "JP1" V 8646 2667 50  0000 L CNN
+F 1 "SolderJumper_3_Open" V 8300 2200 50  0000 L CNN
+F 2 "Jumper:SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm" H 8600 2600 50  0001 C CNN
+F 3 "~" H 8600 2600 50  0001 C CNN
+F 4 "~" H 8600 2600 50  0001 C CNN "Datasheet"
+F 5 "JP1" H 8600 2600 50  0001 C CNN "Reference"
+F 6 "SolderJumper_3_Open" H 8600 2600 50  0001 C CNN "Value"
+	1    8600 2600
+	0    -1   -1   0   
+$EndComp
+Wire Wire Line
+	8000 2700 8350 2700
+Wire Wire Line
+	8350 2700 8350 2800
+Wire Wire Line
+	8350 2800 8600 2800
+Wire Wire Line
+	8000 2500 8350 2500
+Wire Wire Line
+	8350 2500 8350 2400
+Wire Wire Line
+	8350 2400 8600 2400
+Text GLabel 8750 1650 1    50   Output ~ 0
+HP_Detect
+$Comp
+L Jumper:SolderJumper_3_Open JP2
+U 1 1 6199AD80
+P 9500 2600
+F 0 "JP2" V 9546 2667 50  0000 L CNN
+F 1 "SolderJumper_3_Open" V 9200 2200 50  0000 L CNN
+F 2 "Jumper:SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm" H 9500 2600 50  0001 C CNN
+F 3 "~" H 9500 2600 50  0001 C CNN
+F 4 "~" H 9500 2600 50  0001 C CNN "Datasheet"
+F 5 "JP2" H 9500 2600 50  0001 C CNN "Reference"
+F 6 "SolderJumper_3_Open" H 9500 2600 50  0001 C CNN "Value"
+	1    9500 2600
+	0    -1   -1   0   
+$EndComp
+Text GLabel 9650 1650 1    50   Output ~ 0
+MUTE
+Wire Wire Line
+	8600 2400 9500 2400
+Connection ~ 8600 2400
+Wire Wire Line
+	8600 2800 9500 2800
+Connection ~ 8600 2800
+$Comp
+L Device:R_Small R16
+U 1 1 619A63CD
+P 8950 1950
+F 0 "R16" H 9009 1996 50  0000 L CNN
+F 1 "10k" H 9009 1905 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 8950 1950 50  0001 C CNN
+F 3 "~" H 8950 1950 50  0001 C CNN
+F 4 "~" H 8950 1950 50  0001 C CNN "Datasheet"
+F 5 "R16" H 8950 1950 50  0001 C CNN "Reference"
+F 6 "10k" H 8950 1950 50  0001 C CNN "Value"
+	1    8950 1950
+	0    -1   -1   0   
+$EndComp
+$Comp
+L Device:R_Small R17
+U 1 1 619A6FA1
+P 8950 2100
+F 0 "R17" H 9009 2146 50  0000 L CNN
+F 1 "100k" H 9009 2055 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 8950 2100 50  0001 C CNN
+F 3 "~" H 8950 2100 50  0001 C CNN
+F 4 "~" H 8950 2100 50  0001 C CNN "Datasheet"
+F 5 "R17" H 8950 2100 50  0001 C CNN "Reference"
+F 6 "100k" H 8950 2100 50  0001 C CNN "Value"
+	1    8950 2100
+	0    1    1    0   
+$EndComp
+$Comp
+L power:GND #PWR022
+U 1 1 619B78C9
+P 9150 2150
+F 0 "#PWR022" H 9150 1900 50  0001 C CNN
+F 1 "GND" H 9155 1977 50  0000 C CNN
+F 2 "" H 9150 2150 50  0001 C CNN
+F 3 "" H 9150 2150 50  0001 C CNN
+	1    9150 2150
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+3.3V #PWR021
+U 1 1 619B823C
+P 9150 1900
+F 0 "#PWR021" H 9150 1750 50  0001 C CNN
+F 1 "+3.3V" H 9150 2050 50  0000 C CNN
+F 2 "" H 9150 1900 50  0001 C CNN
+F 3 "" H 9150 1900 50  0001 C CNN
+	1    9150 1900
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	9050 2100 9150 2100
+Wire Wire Line
+	9150 2100 9150 2150
+Wire Wire Line
+	9050 1950 9150 1950
+Wire Wire Line
+	9150 1950 9150 1900
+Wire Wire Line
+	8850 1950 8750 1950
+Wire Wire Line
+	8850 2100 8750 2100
+Wire Wire Line
+	8750 2600 8750 2100
+Wire Wire Line
+	8750 2100 8750 1950
+Connection ~ 8750 2100
+Wire Wire Line
+	8750 1950 8750 1650
+Connection ~ 8750 1950
+$Comp
+L Device:R_Small R19
+U 1 1 619FE965
+P 9900 2100
+F 0 "R19" H 9959 2146 50  0000 L CNN
+F 1 "100k" H 9959 2055 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 9900 2100 50  0001 C CNN
+F 3 "~" H 9900 2100 50  0001 C CNN
+F 4 "~" H 9900 2100 50  0001 C CNN "Datasheet"
+F 5 "R19" H 9900 2100 50  0001 C CNN "Reference"
+F 6 "100k" H 9900 2100 50  0001 C CNN "Value"
+	1    9900 2100
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:R_Small R18
+U 1 1 619FF8D7
+P 9900 1950
+F 0 "R18" H 9959 1996 50  0000 L CNN
+F 1 "10k" H 9959 1905 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 9900 1950 50  0001 C CNN
+F 3 "~" H 9900 1950 50  0001 C CNN
+F 4 "~" H 9900 1950 50  0001 C CNN "Datasheet"
+F 5 "R18" H 9900 1950 50  0001 C CNN "Reference"
+F 6 "10k" H 9900 1950 50  0001 C CNN "Value"
+	1    9900 1950
+	0    -1   -1   0   
+$EndComp
+$Comp
+L power:+3.3V #PWR023
+U 1 1 619FFFD9
+P 10150 1900
+F 0 "#PWR023" H 10150 1750 50  0001 C CNN
+F 1 "+3.3V" H 10150 2050 50  0000 C CNN
+F 2 "" H 10150 1900 50  0001 C CNN
+F 3 "" H 10150 1900 50  0001 C CNN
+	1    10150 1900
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR024
+U 1 1 61A006EB
+P 10150 2150
+F 0 "#PWR024" H 10150 1900 50  0001 C CNN
+F 1 "GND" H 10155 1977 50  0000 C CNN
+F 2 "" H 10150 2150 50  0001 C CNN
+F 3 "" H 10150 2150 50  0001 C CNN
+	1    10150 2150
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	10000 2100 10150 2100
+Wire Wire Line
+	10150 2100 10150 2150
+Wire Wire Line
+	10000 1950 10150 1950
+Wire Wire Line
+	10150 1950 10150 1900
+Wire Wire Line
+	9650 1650 9650 1950
+Wire Wire Line
+	9800 1950 9650 1950
+Connection ~ 9650 1950
+Wire Wire Line
+	9650 1950 9650 2100
+Wire Wire Line
+	9800 2100 9650 2100
+Connection ~ 9650 2100
+Wire Wire Line
+	9650 2100 9650 2600
+$Comp
+L Mechanical:MountingHole H1
+U 1 1 61B0E7B5
+P 5950 7350
+F 0 "H1" H 6050 7396 50  0000 L CNN
+F 1 "MountingHole" H 6050 7305 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 5950 7350 50  0001 C CNN
+F 3 "~" H 5950 7350 50  0001 C CNN
+F 4 "~" H 5950 7350 50  0001 C CNN "Datasheet"
+F 5 "H1" H 5950 7350 50  0001 C CNN "Reference"
+F 6 "MountingHole" H 5950 7350 50  0001 C CNN "Value"
+	1    5950 7350
+	1    0    0    -1  
+$EndComp
+$Comp
+L Mechanical:MountingHole H2
+U 1 1 61B0EE78
+P 5950 7550
+F 0 "H2" H 6050 7596 50  0000 L CNN
+F 1 "MountingHole" H 6050 7505 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 5950 7550 50  0001 C CNN
+F 3 "~" H 5950 7550 50  0001 C CNN
+F 4 "~" H 5950 7550 50  0001 C CNN "Datasheet"
+F 5 "H2" H 5950 7550 50  0001 C CNN "Reference"
+F 6 "MountingHole" H 5950 7550 50  0001 C CNN "Value"
+	1    5950 7550
+	1    0    0    -1  
+$EndComp
+Text Notes 9600 1400 0    50   ~ 0
+UDA1334 (mute)\nmute LOW => mute off\nmute HIGH => mute on\n\nJP2: solder 2+3\nR18 is used, R19 not
+Text Notes 7500 1700 0    50   ~ 0
+MAX98357a (mute)\nHP_Detect LOW => mute on\nHP_Detect HIGH => mute off\n\nJP2: solder 2+3\nR16 is used, R17 not
+$Comp
+L power:PWR_FLAG #FLG0103
+U 1 1 61B93D88
+P 2950 2300
+F 0 "#FLG0103" H 2950 2375 50  0001 C CNN
+F 1 "PWR_FLAG" V 2950 2428 50  0000 L CNN
+F 2 "" H 2950 2300 50  0001 C CNN
+F 3 "~" H 2950 2300 50  0001 C CNN
+	1    2950 2300
+	0    1    1    0   
+$EndComp
+Connection ~ 2950 2300
+Wire Wire Line
+	2950 2300 2950 2050
+Wire Wire Line
+	3550 3850 3550 4000
+$Comp
+L power:PWR_FLAG #FLG0104
+U 1 1 61B9B40A
+P 3550 4000
+F 0 "#FLG0104" H 3550 4075 50  0001 C CNN
+F 1 "PWR_FLAG" V 3550 4128 50  0000 L CNN
+F 2 "" H 3550 4000 50  0001 C CNN
+F 3 "~" H 3550 4000 50  0001 C CNN
+	1    3550 4000
+	0    1    1    0   
+$EndComp
+Connection ~ 3550 4000
+Wire Wire Line
+	3550 4000 3550 4100
+Connection ~ 7200 5150
+Wire Wire Line
+	7200 5150 7750 5150
+Wire Wire Line
+	6100 5500 6250 5500
+Connection ~ 6100 5500
+$Comp
+L power:PWR_FLAG #FLG0102
+U 1 1 61A93B40
+P 6100 5500
+F 0 "#FLG0102" H 6100 5575 50  0001 C CNN
+F 1 "PWR_FLAG" H 6100 5673 50  0000 C CNN
+F 2 "" H 6100 5500 50  0001 C CNN
+F 3 "~" H 6100 5500 50  0001 C CNN
+	1    6100 5500
+	-1   0    0    1   
+$EndComp
+$Comp
+L power:PWR_FLAG #FLG0101
+U 1 1 61982D50
+P 6100 5400
+F 0 "#FLG0101" H 6100 5475 50  0001 C CNN
+F 1 "PWR_FLAG" H 6100 5573 50  0000 C CNN
+F 2 "" H 6100 5400 50  0001 C CNN
+F 3 "~" H 6100 5400 50  0001 C CNN
+	1    6100 5400
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	5800 5400 6100 5400
+Connection ~ 6100 5400
+Wire Wire Line
+	6250 5150 6700 5150
+Wire Wire Line
+	6250 5400 6250 5150
+Wire Wire Line
+	6100 5400 6250 5400
+Wire Wire Line
+	5800 5500 6100 5500
+Wire Wire Line
+	6250 5750 6700 5750
+Wire Wire Line
+	6250 5500 6250 5750
+$Comp
+L power:GND #PWR019
+U 1 1 61BDB17C
+P 6700 5750
+F 0 "#PWR019" H 6700 5500 50  0001 C CNN
+F 1 "GND" H 6705 5577 50  0000 C CNN
+F 2 "" H 6700 5750 50  0001 C CNN
+F 3 "" H 6700 5750 50  0001 C CNN
+	1    6700 5750
+	1    0    0    -1  
+$EndComp
+Connection ~ 6700 5750
+Wire Wire Line
+	5900 5600 5900 5700
+Wire Wire Line
+	5800 5600 5900 5600
+Text GLabel 5900 5700 3    50   Output ~ 0
+HP_Detect
+Text GLabel 5300 5600 0    50   Input ~ 0
+WS
+Text GLabel 5300 5500 0    50   Input ~ 0
+BCLK
+Text GLabel 5300 5400 0    50   Input ~ 0
+DIN
+$Comp
+L Connector_Generic:Conn_02x03_Odd_Even J1
+U 1 1 6197BA7B
+P 5500 5500
+F 0 "J1" H 5550 5700 50  0000 C CNN
+F 1 "6pol IDC - to Carrier-PCB" H 5200 5850 50  0000 C CNN
+F 2 "Connector_IDC:IDC-Header_2x03_P2.54mm_Vertical" H 5500 5500 50  0001 C CNN
+F 3 "~" H 5500 5500 50  0001 C CNN
+F 4 "~" H 5500 5500 50  0001 C CNN "Datasheet"
+F 5 "J1" H 5500 5500 50  0001 C CNN "Reference"
+F 6 "6pol IDC - to Carrier-PCB" H 5500 5500 50  0001 C CNN "Value"
+	1    5500 5500
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	6700 5750 7000 5750
+Connection ~ 6700 5150
+$Comp
+L power:+3.3V #PWR018
+U 1 1 61BDCC97
+P 6700 5150
+F 0 "#PWR018" H 6700 5000 50  0001 C CNN
+F 1 "+3.3V" H 6715 5323 50  0000 C CNN
+F 2 "" H 6700 5150 50  0001 C CNN
+F 3 "" H 6700 5150 50  0001 C CNN
+	1    6700 5150
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	6700 5150 6700 5300
+Connection ~ 7000 5750
+Wire Wire Line
+	6700 5750 6700 5600
+Wire Wire Line
+	7000 5750 7200 5750
+Wire Wire Line
+	7000 5550 7000 5750
+Wire Wire Line
+	7000 5150 6700 5150
+Connection ~ 7000 5150
+Wire Wire Line
+	7000 5350 7000 5150
+Wire Wire Line
+	7200 5150 7000 5150
+$Comp
+L Device:CP C13
+U 1 1 61BCCA94
+P 6700 5450
+F 0 "C13" V 6750 5600 50  0000 C CNN
+F 1 "100uF" V 6600 5250 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 6738 5300 50  0001 C CNN
+F 3 "~" H 6700 5450 50  0001 C CNN
+F 4 "~" H 6700 5450 50  0001 C CNN "Datasheet"
+F 5 "C13" H 6700 5450 50  0001 C CNN "Reference"
+F 6 "100uF" H 6700 5450 50  0001 C CNN "Value"
+	1    6700 5450
+	1    0    0    -1  
+$EndComp
+$Comp
+L Amplifier_Audio:TDA1308 U3
+U 3 1 61BCB96A
+P 7300 5450
+F 0 "U3" H 7258 5496 50  0000 L CNN
+F 1 "TDA1308" H 7258 5405 50  0000 L CNN
+F 2 "Package_SO:SO-8_3.9x4.9mm_P1.27mm" H 7300 5450 50  0001 C CIN
+F 3 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 7300 5450 50  0001 C CNN
+F 4 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 7300 5450 50  0001 C CNN "Datasheet"
+F 5 "U3" H 7300 5450 50  0001 C CNN "Reference"
+F 6 "TDA1308" H 7300 5450 50  0001 C CNN "Value"
+	3    7300 5450
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	8350 5150 8800 5150
+Connection ~ 8350 5150
+Wire Wire Line
+	8350 5200 8350 5150
+Wire Wire Line
+	8350 5550 8350 5500
+Connection ~ 8250 5550
+Wire Wire Line
+	8350 5550 8250 5550
+Wire Wire Line
+	8150 5150 8350 5150
+Wire Wire Line
+	8150 5550 8150 5450
+Wire Wire Line
+	8150 5150 8150 5250
+Text GLabel 7700 6050 0    50   Input ~ 0
+PreOutR
+Wire Wire Line
+	8350 6050 7900 6050
+$Comp
+L Device:C_Small C11
+U 1 1 61BA135B
+P 7800 6050
+F 0 "C11" V 7571 6050 50  0000 C CNN
+F 1 "1uF" V 7662 6050 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 7800 6050 50  0001 C CNN
+F 3 "~" H 7800 6050 50  0001 C CNN
+F 4 "~" H 7800 6050 50  0001 C CNN "Datasheet"
+F 5 "C11" H 7800 6050 50  0001 C CNN "Reference"
+F 6 "1uF" H 7800 6050 50  0001 C CNN "Value"
+	1    7800 6050
+	0    1    1    0   
+$EndComp
+Connection ~ 8800 6050
+Wire Wire Line
+	8550 6050 8800 6050
+Wire Wire Line
+	8800 4950 8950 4950
+Connection ~ 8800 4950
+Wire Wire Line
+	8550 4950 8800 4950
+Text GLabel 7750 4950 0    50   Input ~ 0
+PreOutL
+Wire Wire Line
+	7950 4950 8350 4950
+$Comp
+L Device:C_Small C12
+U 1 1 61B93EBE
+P 7850 4950
+F 0 "C12" V 7621 4950 50  0000 C CNN
+F 1 "1uF" V 7712 4950 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 7850 4950 50  0001 C CNN
+F 3 "~" H 7850 4950 50  0001 C CNN
+F 4 "~" H 7850 4950 50  0001 C CNN "Datasheet"
+F 5 "C12" H 7850 4950 50  0001 C CNN "Reference"
+F 6 "1uF" H 7850 4950 50  0001 C CNN "Value"
+	1    7850 4950
+	0    1    1    0   
+$EndComp
+$Comp
+L power:GND #PWR020
+U 1 1 61B936BC
+P 8250 5550
+F 0 "#PWR020" H 8250 5300 50  0001 C CNN
+F 1 "GND" H 8255 5377 50  0000 C CNN
+F 2 "" H 8250 5550 50  0001 C CNN
+F 3 "" H 8250 5550 50  0001 C CNN
+	1    8250 5550
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	8150 5550 8250 5550
+Wire Wire Line
+	8150 5150 7950 5150
+Connection ~ 8150 5150
+Connection ~ 8800 5150
+$Comp
+L Device:R_Small R11
+U 1 1 61B89013
+P 8150 5350
+F 0 "R11" V 8200 5250 50  0000 C CNN
+F 1 "10k" V 8250 5400 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 8150 5350 50  0001 C CNN
+F 3 "~" H 8150 5350 50  0001 C CNN
+F 4 "~" H 8150 5350 50  0001 C CNN "Datasheet"
+F 5 "R11" H 8150 5350 50  0001 C CNN "Reference"
+F 6 "10k" H 8150 5350 50  0001 C CNN "Value"
+	1    8150 5350
+	-1   0    0    1   
+$EndComp
+$Comp
+L Device:CP C14
+U 1 1 61B87D73
+P 8350 5350
+F 0 "C14" V 8605 5350 50  0000 C CNN
+F 1 "22uF" V 8514 5350 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 8388 5200 50  0001 C CNN
+F 3 "~" H 8350 5350 50  0001 C CNN
+F 4 "~" H 8350 5350 50  0001 C CNN "Datasheet"
+F 5 "C14" H 8350 5350 50  0001 C CNN "Reference"
+F 6 "22uF" H 8350 5350 50  0001 C CNN "Value"
+	1    8350 5350
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:R_Small R10
+U 1 1 61B8773B
+P 7850 5150
+F 0 "R10" V 7750 5150 50  0000 C CNN
+F 1 "10k" V 7950 5150 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 7850 5150 50  0001 C CNN
+F 3 "~" H 7850 5150 50  0001 C CNN
+F 4 "~" H 7850 5150 50  0001 C CNN "Datasheet"
+F 5 "R10" H 7850 5150 50  0001 C CNN "Reference"
+F 6 "10k" H 7850 5150 50  0001 C CNN "Value"
+	1    7850 5150
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:R_Small R13
+U 1 1 61B86CB2
+P 8450 6050
+F 0 "R13" V 8254 6050 50  0000 C CNN
+F 1 "3.9k" V 8345 6050 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 8450 6050 50  0001 C CNN
+F 3 "~" H 8450 6050 50  0001 C CNN
+F 4 "~" H 8450 6050 50  0001 C CNN "Datasheet"
+F 5 "R13" H 8450 6050 50  0001 C CNN "Reference"
+F 6 "3.9k" H 8450 6050 50  0001 C CNN "Value"
+	1    8450 6050
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:R_Small R12
+U 1 1 61B864BE
+P 8450 4950
+F 0 "R12" V 8254 4950 50  0000 C CNN
+F 1 "3.9k" V 8345 4950 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 8450 4950 50  0001 C CNN
+F 3 "~" H 8450 4950 50  0001 C CNN
+F 4 "~" H 8450 4950 50  0001 C CNN "Datasheet"
+F 5 "R12" H 8450 4950 50  0001 C CNN "Reference"
+F 6 "3.9k" H 8450 4950 50  0001 C CNN "Value"
+	1    8450 4950
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	9650 5050 9750 5050
+Connection ~ 9650 5050
+Wire Wire Line
+	9650 4700 9650 5050
+Wire Wire Line
+	9350 4700 9650 4700
+Wire Wire Line
+	8800 4700 9150 4700
+Wire Wire Line
+	8800 4950 8800 4700
+Wire Wire Line
+	9550 5050 9650 5050
+Wire Wire Line
+	8800 6050 8950 6050
+Wire Wire Line
+	8800 6300 8800 6050
+Wire Wire Line
+	9150 6300 8800 6300
+Wire Wire Line
+	9650 5950 9550 5950
+Connection ~ 9650 5950
+Wire Wire Line
+	9650 6300 9350 6300
+Wire Wire Line
+	9650 5950 9650 6300
+$Comp
+L Device:R_Small R15
+U 1 1 61B664B9
+P 9250 6300
+F 0 "R15" V 9054 6300 50  0000 C CNN
+F 1 "3.9k" V 9145 6300 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 9250 6300 50  0001 C CNN
+F 3 "~" H 9250 6300 50  0001 C CNN
+F 4 "~" H 9250 6300 50  0001 C CNN "Datasheet"
+F 5 "R15" H 9250 6300 50  0001 C CNN "Reference"
+F 6 "3.9k" H 9250 6300 50  0001 C CNN "Value"
+	1    9250 6300
+	0    1    1    0   
+$EndComp
+$Comp
+L Device:R_Small R14
+U 1 1 61B648F5
+P 9250 4700
+F 0 "R14" V 9054 4700 50  0000 C CNN
+F 1 "3.9k" V 9145 4700 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 9250 4700 50  0001 C CNN
+F 3 "~" H 9250 4700 50  0001 C CNN
+F 4 "~" H 9250 4700 50  0001 C CNN "Datasheet"
+F 5 "R14" H 9250 4700 50  0001 C CNN "Reference"
+F 6 "3.9k" H 9250 4700 50  0001 C CNN "Value"
+	1    9250 4700
+	0    1    1    0   
+$EndComp
+Text GLabel 10050 5950 2    50   Output ~ 0
+HeadphonesOutR
+Text GLabel 10050 5050 2    50   Output ~ 0
+HeadphonesOutL
+Wire Wire Line
+	9750 5950 9650 5950
+$Comp
+L Device:CP C16
+U 1 1 61B60187
+P 9900 5050
+F 0 "C16" V 10155 5050 50  0000 C CNN
+F 1 "100uF" V 10064 5050 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 9938 4900 50  0001 C CNN
+F 3 "~" H 9900 5050 50  0001 C CNN
+F 4 "~" H 9900 5050 50  0001 C CNN "Datasheet"
+F 5 "C16" H 9900 5050 50  0001 C CNN "Reference"
+F 6 "100uF" H 9900 5050 50  0001 C CNN "Value"
+	1    9900 5050
+	0    -1   -1   0   
+$EndComp
+$Comp
+L Device:CP C17
+U 1 1 61B5FA01
+P 9900 5950
+F 0 "C17" V 10155 5950 50  0000 C CNN
+F 1 "100uF" V 10064 5950 50  0000 C CNN
+F 2 "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm" H 9938 5800 50  0001 C CNN
+F 3 "~" H 9900 5950 50  0001 C CNN
+F 4 "~" H 9900 5950 50  0001 C CNN "Datasheet"
+F 5 "C17" H 9900 5950 50  0001 C CNN "Reference"
+F 6 "100uF" H 9900 5950 50  0001 C CNN "Value"
+	1    9900 5950
+	0    -1   -1   0   
+$EndComp
+Wire Wire Line
+	8800 5850 8950 5850
+Wire Wire Line
+	8800 5150 8800 5850
+Wire Wire Line
+	8950 5150 8800 5150
+$Comp
+L Amplifier_Audio:TDA1308 U3
+U 2 1 61B56021
+P 9250 5950
+F 0 "U3" H 9250 6317 50  0000 C CNN
+F 1 "TDA1308" H 9250 6226 50  0000 C CNN
+F 2 "Package_SO:SO-8_3.9x4.9mm_P1.27mm" H 9250 5950 50  0001 C CIN
+F 3 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 9250 5950 50  0001 C CNN
+F 4 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 9250 5950 50  0001 C CNN "Datasheet"
+F 5 "U3" H 9250 5950 50  0001 C CNN "Reference"
+F 6 "TDA1308" H 9250 5950 50  0001 C CNN "Value"
+	2    9250 5950
+	1    0    0    -1  
+$EndComp
+$Comp
+L Amplifier_Audio:TDA1308 U3
+U 1 1 61B55372
+P 9250 5050
+F 0 "U3" H 9250 4850 50  0000 C CNN
+F 1 "TDA1308" H 9350 5250 50  0000 C CNN
+F 2 "Package_SO:SO-8_3.9x4.9mm_P1.27mm" H 9250 5050 50  0001 C CIN
+F 3 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 9250 5050 50  0001 C CNN
+F 4 "https://www.nxp.com/docs/en/data-sheet/TDA1308.pdf" H 9250 5050 50  0001 C CNN "Datasheet"
+F 5 "U3" H 9250 5050 50  0001 C CNN "Reference"
+F 6 "TDA1308" H 9250 5050 50  0001 C CNN "Value"
+	1    9250 5050
+	1    0    0    1   
+$EndComp
+$Comp
+L Device:C_Small C15
+U 1 1 61BCD7BA
+P 7000 5450
+F 0 "C15" V 6950 5300 50  0000 C CNN
+F 1 "100nF" V 7100 5550 50  0000 C CNN
+F 2 "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" H 7000 5450 50  0001 C CNN
+F 3 "~" H 7000 5450 50  0001 C CNN
+F 4 "~" H 7000 5450 50  0001 C CNN "Datasheet"
+F 5 "C15" H 7000 5450 50  0001 C CNN "Reference"
+F 6 "100nF" H 7000 5450 50  0001 C CNN "Value"
+	1    7000 5450
+	-1   0    0    1   
+$EndComp
+Text Notes 5600 4700 0    50   ~ 0
+If headphone’s max-volume is too high, \nR12/R13 can be lowered (10k for instance).
+Wire Wire Line
+	2000 1300 1700 1300
+Connection ~ 2000 1300
+$Comp
+L Device:R_Small R20
+U 1 1 619608A9
+P 2400 1050
+F 0 "R20" V 2204 1050 50  0000 C CNN
+F 1 "0R" V 2295 1050 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 2400 1050 50  0001 C CNN
+F 3 "~" H 2400 1050 50  0001 C CNN
+F 4 "~" H 2400 1050 50  0001 C CNN "Datasheet"
+F 5 "R20" H 2400 1050 50  0001 C CNN "Reference"
+F 6 "1" H 2400 1050 50  0001 C CNN "Value"
+	1    2400 1050
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	2400 1150 2400 1300
+Connection ~ 2400 1300
+Wire Wire Line
+	2950 1450 2950 1300
+Wire Wire Line
+	1700 1300 1700 1450
+$Comp
+L Device:Ferrite_Bead_Small FB2
+U 1 1 6199FEF3
+P 3550 1050
+F 0 "FB2" V 3313 1050 50  0000 C CNN
+F 1 "FB" V 3404 1050 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" V 3480 1050 50  0001 C CNN
+F 3 "~" H 3550 1050 50  0001 C CNN
+F 4 "~" H 3550 1050 50  0001 C CNN "Datasheet"
+F 5 "FB2" H 3550 1050 50  0001 C CNN "Reference"
+F 6 "FB" H 3550 1050 50  0001 C CNN "Value"
+	1    3550 1050
+	-1   0    0    1   
+$EndComp
+$Comp
+L power:PWR_FLAG #FLG0105
+U 1 1 619A61D8
+P 2850 2300
+F 0 "#FLG0105" H 2850 2375 50  0001 C CNN
+F 1 "PWR_FLAG" V 2850 2428 50  0000 L CNN
+F 2 "" H 2850 2300 50  0001 C CNN
+F 3 "~" H 2850 2300 50  0001 C CNN
+	1    2850 2300
+	0    -1   -1   0   
+$EndComp
+Connection ~ 2850 2300
+Wire Wire Line
+	2850 2300 2850 2050
+Text Notes 2700 750  0    50   ~ 0
+R20: 0R\nFB1 + FB2: 0R
+$EndSCHEMATC
