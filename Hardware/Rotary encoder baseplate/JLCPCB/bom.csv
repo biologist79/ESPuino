@@ -1,0 +1,5 @@
+﻿Designator,Footprint,Quantity,Value,LCSC Part #
+"H1, H2, H3",MountingHole_3.2mm_M3,3,MountingHole,
+J1,JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical,1,Rot. Enc.,
+"R1, R2, R3",0805,3,10k,C17414
+SW1,Rotary Encoder,1,RotaryEncoder_Switch,

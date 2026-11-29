@@ -16,7 +16,7 @@ The board is a 4-layer PCB designed with KiCad 10. The firmware environment for 
 | I/O | PCA9555 port expander (buttons, amp and peripheral power) |
 | Storage | microSD slot |
 
-All peripherals are connected via JST-PH connectors (2.0 mm): RFID reader, rotary encoder, Neopixel, loudspeaker, battery, power-off switch, five buttons, external charge LED, I2C extension and the [headphone PCB](../../../PCBs/Headphone%20with%20MS6324%20and%20LM4808M). Some options (e.g. LPCD support) are selected by solder jumpers.
+All peripherals are connected via JST-PH connectors (2.0 mm): RFID reader, rotary encoder, Neopixel, loudspeaker, battery, power-off switch, five buttons, external charge LED, I2C extension and the [headphone PCB](../../Headphones%20PCB). Some options (e.g. LPCD support) are selected by solder jumpers.
 
 ## Files
 
@@ -29,12 +29,10 @@ All peripherals are connected via JST-PH connectors (2.0 mm): RFID reader, rotar
 | `*.kicad_pro`, `*.kicad_sch`, `*.kicad_pcb` | KiCad project, schematic and layout |
 | `footprints/` | Footprints for the ESPuino logo (project library, see `fp-lib-table`) |
 | `3d-Model/` | 3D model of the ESP32-WROVER-E (STEP and VRML) |
-| `gerber/` | Gerber files of all layers |
-| `fabrication-toolkit-options.json` | Settings of the KiCad plugin "Fabrication Toolkit" that created the JLCPCB files |
 
 ### `JLCPCB/`
 
-Everything needed to order the board fully assembled at [JLCPCB](https://jlcpcb.com):
+Everything needed to order the board assembled at [JLCPCB](https://jlcpcb.com):
 
 | File | Content |
 | --- | --- |

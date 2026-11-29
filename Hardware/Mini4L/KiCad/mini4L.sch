@@ -1,0 +1,1044 @@
+EESchema Schematic File Version 4
+EELAYER 30 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "ESPuino Lolin D32pro SDMMC PE PN5180"
+Date ""
+Rev "3"
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L Connector_Generic:Conn_01x07 J9
+U 1 1 60D4161F
+P 900 1950
+F 0 "J9" H 818 1425 50  0000 C CNN
+F 1 "MAX98357a" H 818 1516 50  0000 C CNN
+F 2 "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical" H 900 1950 50  0001 C CNN
+F 3 "~" H 900 1950 50  0001 C CNN
+	1    900  1950
+	-1   0    0    1   
+$EndComp
+Text GLabel 1100 1650 2    50   Input ~ 0
+I2S.LRC
+Text GLabel 1100 1750 2    50   Input ~ 0
+I2S.BCLK
+Text GLabel 1100 1850 2    50   Input ~ 0
+I2S.DOUT
+$Comp
+L power:GND #PWR0108
+U 1 1 60D43569
+P 1250 2400
+F 0 "#PWR0108" H 1250 2150 50  0001 C CNN
+F 1 "GND" H 1255 2227 50  0000 C CNN
+F 2 "" H 1250 2400 50  0001 C CNN
+F 3 "" H 1250 2400 50  0001 C CNN
+	1    1250 2400
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1250 2150 1100 2150
+$Comp
+L Device:R_Small R8
+U 1 1 60D454B8
+P 2100 2100
+F 0 "R8" H 2159 2146 50  0000 L CNN
+F 1 "100k" H 2159 2055 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 2100 2100 50  0001 C CNN
+F 3 "~" H 2100 2100 50  0001 C CNN
+	1    2100 2100
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1100 2250 1600 2250
+Wire Wire Line
+	2100 2250 2100 2200
+Wire Wire Line
+	2100 2000 2100 1950
+Wire Wire Line
+	2100 1950 1850 1950
+Wire Wire Line
+	1850 2000 1850 1950
+Connection ~ 1850 1950
+Wire Wire Line
+	1850 1950 1100 1950
+Wire Wire Line
+	1250 2150 1600 2150
+Wire Wire Line
+	1600 2150 1600 2200
+Wire Wire Line
+	1600 2200 1850 2200
+Connection ~ 1250 2150
+Text GLabel 1600 2350 3    50   Input ~ 0
+SW_POWER3.3
+Wire Wire Line
+	1600 2350 1600 2250
+Connection ~ 1600 2250
+Wire Wire Line
+	1600 2250 2100 2250
+$Comp
+L Device:R_Small R7
+U 1 1 60D44917
+P 1850 2100
+F 0 "R7" H 1909 2146 50  0000 L CNN
+F 1 "100k" H 1909 2055 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1850 2100 50  0001 C CNN
+F 3 "~" H 1850 2100 50  0001 C CNN
+	1    1850 2100
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR0109
+U 1 1 60D4BB6E
+P 9200 2950
+F 0 "#PWR0109" H 9200 2700 50  0001 C CNN
+F 1 "GND" H 9205 2777 50  0000 C CNN
+F 2 "" H 9200 2950 50  0001 C CNN
+F 3 "" H 9200 2950 50  0001 C CNN
+	1    9200 2950
+	0    -1   -1   0   
+$EndComp
+Wire Wire Line
+	9200 2950 9150 2950
+Text GLabel 9150 3050 2    50   Input ~ 0
+NEOPIXEL
+Text GLabel 9150 3150 2    50   Input ~ 0
+SW_POWER3.3
+$Comp
+L Connector_Generic:Conn_01x05 J3
+U 1 1 60D4D4A3
+P 9600 5550
+F 0 "J3" V 9564 5262 50  0000 R CNN
+F 1 "Rotary Encoder" V 9750 5800 50  0000 R CNN
+F 2 "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical" H 9600 5550 50  0001 C CNN
+F 3 "~" H 9600 5550 50  0001 C CNN
+	1    9600 5550
+	0    -1   -1   0   
+$EndComp
+$Comp
+L Mechanical:MountingHole H1
+U 1 1 60D4F03D
+P 7400 5700
+F 0 "H1" H 7500 5746 50  0000 L CNN
+F 1 "MountingHole" H 7500 5655 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 7400 5700 50  0001 C CNN
+F 3 "~" H 7400 5700 50  0001 C CNN
+	1    7400 5700
+	1    0    0    -1  
+$EndComp
+$Comp
+L Mechanical:MountingHole H2
+U 1 1 60D4F86F
+P 7400 5900
+F 0 "H2" H 7500 5946 50  0000 L CNN
+F 1 "MountingHole" H 7500 5855 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 7400 5900 50  0001 C CNN
+F 3 "~" H 7400 5900 50  0001 C CNN
+	1    7400 5900
+	1    0    0    -1  
+$EndComp
+$Comp
+L Mechanical:MountingHole H3
+U 1 1 60D4FBEA
+P 7400 6100
+F 0 "H3" H 7500 6146 50  0000 L CNN
+F 1 "MountingHole" H 7500 6055 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 7400 6100 50  0001 C CNN
+F 3 "~" H 7400 6100 50  0001 C CNN
+	1    7400 6100
+	1    0    0    -1  
+$EndComp
+$Comp
+L Mechanical:MountingHole H4
+U 1 1 60D4FF60
+P 7400 6300
+F 0 "H4" H 7500 6346 50  0000 L CNN
+F 1 "MountingHole" H 7500 6255 50  0000 L CNN
+F 2 "MountingHole:MountingHole_3.2mm_M3" H 7400 6300 50  0001 C CNN
+F 3 "~" H 7400 6300 50  0001 C CNN
+	1    7400 6300
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2950 3100 2950 3300
+Text GLabel 9400 5750 3    50   Output ~ 0
+ROTARY_DT
+Text GLabel 9500 5750 3    50   Output ~ 0
+ROTARY_CLK
+Text GLabel 9600 5750 3    50   Output ~ 0
+BUTTON_ROTARY
+$Comp
+L power:+3.3V #PWR0112
+U 1 1 60D7217E
+P 9700 5850
+F 0 "#PWR0112" H 9700 5700 50  0001 C CNN
+F 1 "+3.3V" H 9715 6023 50  0000 C CNN
+F 2 "" H 9700 5850 50  0001 C CNN
+F 3 "" H 9700 5850 50  0001 C CNN
+	1    9700 5850
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	9700 5850 9700 5750
+$Comp
+L power:GND #PWR0113
+U 1 1 60D74209
+P 9900 5850
+F 0 "#PWR0113" H 9900 5600 50  0001 C CNN
+F 1 "GND" H 9905 5677 50  0000 C CNN
+F 2 "" H 9900 5850 50  0001 C CNN
+F 3 "" H 9900 5850 50  0001 C CNN
+	1    9900 5850
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	9800 5750 9800 5850
+Wire Wire Line
+	9800 5850 9900 5850
+$Comp
+L Connector_Generic:Conn_01x06 J2
+U 1 1 60D7E8AD
+P 6300 7350
+F 0 "J2" V 6264 6962 50  0000 R CNN
+F 1 "SD-Reader (SD_MMC)" V 6400 7450 50  0000 R CNN
+F 2 "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical" H 6300 7350 50  0001 C CNN
+F 3 "~" H 6300 7350 50  0001 C CNN
+	1    6300 7350
+	0    1    1    0   
+$EndComp
+$Comp
+L Connector_Generic:Conn_02x03_Odd_Even J1
+U 1 1 60D80DAF
+P 1350 1000
+F 0 "J1" H 1400 1317 50  0000 C CNN
+F 1 "Headphones" H 1400 1226 50  0000 C CNN
+F 2 "Connector_IDC:IDC-Header_2x03_P2.54mm_Vertical" H 1350 1000 50  0001 C CNN
+F 3 "~" H 1350 1000 50  0001 C CNN
+	1    1350 1000
+	1    0    0    -1  
+$EndComp
+Text GLabel 1650 900  2    50   Input ~ 0
+SW_POWER3.3
+Text GLabel 1650 1100 2    50   Output ~ 0
+HP_DETECT
+Text GLabel 1150 900  0    50   Input ~ 0
+I2S.DOUT
+Text GLabel 1150 1000 0    50   Input ~ 0
+I2S.BCLK
+Text GLabel 1150 1100 0    50   Input ~ 0
+I2S.LRC
+$Comp
+L power:GND #PWR0114
+U 1 1 6115E06A
+P 2250 1000
+F 0 "#PWR0114" H 2250 750 50  0001 C CNN
+F 1 "GND" H 2255 827 50  0000 C CNN
+F 2 "" H 2250 1000 50  0001 C CNN
+F 3 "" H 2250 1000 50  0001 C CNN
+	1    2250 1000
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2250 1000 1650 1000
+$Comp
+L power:GND #PWR0116
+U 1 1 61179E08
+P 6650 7150
+F 0 "#PWR0116" H 6650 6900 50  0001 C CNN
+F 1 "GND" H 6655 6977 50  0000 C CNN
+F 2 "" H 6650 7150 50  0001 C CNN
+F 3 "" H 6650 7150 50  0001 C CNN
+	1    6650 7150
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	6500 7150 6650 7150
+Text GLabel 6400 7150 1    50   Output ~ 0
+SDMMC.MISO
+Text GLabel 6300 7150 1    50   Input ~ 0
+SDMMC.SCK
+Text GLabel 6200 7150 1    50   Input ~ 0
+SDMMC.MOSI
+NoConn ~ 6100 7150
+Text GLabel 6000 7150 1    50   Output ~ 0
+SW_POWER3.3
+$Comp
+L Connector_Generic:Conn_01x02 J13
+U 1 1 611AF548
+P 9700 1000
+F 0 "J13" H 9780 992 50  0000 L CNN
+F 1 "Reset" H 9780 901 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 9700 1000 50  0001 C CNN
+F 3 "~" H 9700 1000 50  0001 C CNN
+	1    9700 1000
+	1    0    0    -1  
+$EndComp
+Text GLabel 9500 1000 0    50   Output ~ 0
+EN
+$Comp
+L power:GND #PWR01
+U 1 1 611B06BC
+P 9500 1100
+F 0 "#PWR01" H 9500 850 50  0001 C CNN
+F 1 "GND" H 9505 927 50  0000 C CNN
+F 2 "" H 9500 1100 50  0001 C CNN
+F 3 "" H 9500 1100 50  0001 C CNN
+	1    9500 1100
+	1    0    0    -1  
+$EndComp
+Text GLabel 1100 2050 2    50   Input ~ 0
+PA_EN
+Wire Wire Line
+	1250 2150 1250 2400
+Text Notes 1800 1700 0    50   ~ 0
+R7/R8: optional
+$Comp
+L Connector_Generic:Conn_01x02 J5
+U 1 1 60D3C6B2
+P 9000 4550
+F 0 "J5" H 9080 4542 50  0000 L CNN
+F 1 "Button Prev" V 9000 4650 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 9000 4550 50  0001 C CNN
+F 3 "~" H 9000 4550 50  0001 C CNN
+	1    9000 4550
+	1    0    0    -1  
+$EndComp
+$Comp
+L Connector_Generic:Conn_01x02 J7
+U 1 1 60D3D87C
+P 9500 4550
+F 0 "J7" H 9580 4542 50  0000 L CNN
+F 1 "Button Pplay" V 9500 4650 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 9500 4550 50  0001 C CNN
+F 3 "~" H 9500 4550 50  0001 C CNN
+	1    9500 4550
+	1    0    0    -1  
+$EndComp
+$Comp
+L Connector_Generic:Conn_01x02 J8
+U 1 1 60D3DD24
+P 9950 4550
+F 0 "J8" H 10030 4542 50  0000 L CNN
+F 1 "Button Next" V 9950 4650 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 9950 4550 50  0001 C CNN
+F 3 "~" H 9950 4550 50  0001 C CNN
+	1    9950 4550
+	1    0    0    -1  
+$EndComp
+Text GLabel 8800 4450 1    50   Output ~ 0
+BUTTON_PREV
+Text GLabel 9300 4450 1    50   Output ~ 0
+BUTTON_PPLAY
+Text GLabel 9750 4450 1    50   Output ~ 0
+BUTTON_NEXT
+Wire Wire Line
+	9750 4550 9750 4450
+Wire Wire Line
+	9300 4550 9300 4450
+Wire Wire Line
+	8800 4550 8800 4450
+$Comp
+L Connector_Generic:Conn_01x02 J11
+U 1 1 611A0FCF
+P 10400 4550
+F 0 "J11" H 10480 4542 50  0000 L CNN
+F 1 "Button 4" V 10400 4650 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 10400 4550 50  0001 C CNN
+F 3 "~" H 10400 4550 50  0001 C CNN
+	1    10400 4550
+	1    0    0    -1  
+$EndComp
+$Comp
+L Connector_Generic:Conn_01x02 J12
+U 1 1 611A162F
+P 10800 4550
+F 0 "J12" H 10880 4542 50  0000 L CNN
+F 1 "Button 5" V 10800 4650 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical" H 10800 4550 50  0001 C CNN
+F 3 "~" H 10800 4550 50  0001 C CNN
+	1    10800 4550
+	1    0    0    -1  
+$EndComp
+Text GLabel 10200 4450 1    50   Output ~ 0
+BUTTON_4
+Text GLabel 10600 4450 1    50   Output ~ 0
+BUTTON_5
+Wire Wire Line
+	10600 4550 10600 4450
+Wire Wire Line
+	10200 4550 10200 4450
+Wire Wire Line
+	10200 4800 9750 4800
+Connection ~ 10200 4800
+Wire Wire Line
+	10200 4650 10200 4800
+Connection ~ 9750 4800
+Wire Wire Line
+	10600 4800 10200 4800
+Wire Wire Line
+	10600 4650 10600 4800
+$Comp
+L Connector_Generic:Conn_01x03 J10
+U 1 1 60D4AF38
+P 8950 3050
+F 0 "J10" H 8868 2725 50  0000 C CNN
+F 1 "Neopixel" H 8868 2816 50  0000 C CNN
+F 2 "Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical" H 8950 3050 50  0001 C CNN
+F 3 "~" H 8950 3050 50  0001 C CNN
+	1    8950 3050
+	-1   0    0    1   
+$EndComp
+Wire Wire Line
+	9300 4850 9300 4800
+$Comp
+L power:GND #PWR0107
+U 1 1 60D3FDBA
+P 9300 4850
+F 0 "#PWR0107" H 9300 4600 50  0001 C CNN
+F 1 "GND" H 9305 4677 50  0000 C CNN
+F 2 "" H 9300 4850 50  0001 C CNN
+F 3 "" H 9300 4850 50  0001 C CNN
+	1    9300 4850
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	9300 4800 8800 4800
+Connection ~ 9300 4800
+Wire Wire Line
+	9300 4650 9300 4800
+Wire Wire Line
+	8800 4800 8800 4650
+Wire Wire Line
+	9750 4800 9300 4800
+Wire Wire Line
+	9750 4650 9750 4800
+Wire Notes Line
+	600  3200 2700 3200
+Wire Notes Line
+	2700 600  2700 3200
+Text Notes 2000 3100 0    118  ~ 0
+Audio
+Wire Notes Line
+	8250 3450 11150 3450
+Text Notes 9450 3750 0    118  ~ 0
+Buttons
+Text GLabel 9400 1700 0    50   Input ~ 0
+I2C_SDA
+Text GLabel 9400 1800 0    50   Input ~ 0
+I2C_CLK
+Text GLabel 9400 1900 0    50   Input ~ 0
+SW_POWER3.3
+$Comp
+L power:GND #PWR0117
+U 1 1 60D3A7F4
+P 9300 2000
+F 0 "#PWR0117" H 9300 1750 50  0001 C CNN
+F 1 "GND" H 9305 1827 50  0000 C CNN
+F 2 "" H 9300 2000 50  0001 C CNN
+F 3 "" H 9300 2000 50  0001 C CNN
+	1    9300 2000
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	9300 2000 9400 2000
+$Comp
+L Connector_Generic:Conn_01x04 J4
+U 1 1 60D386F4
+P 9600 1800
+F 0 "J4" H 9680 1792 50  0000 L CNN
+F 1 "I2C-extern" H 9680 1701 50  0000 L CNN
+F 2 "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical" H 9600 1800 50  0001 C CNN
+F 3 "~" H 9600 1800 50  0001 C CNN
+	1    9600 1800
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR0105
+U 1 1 60D30653
+P 2100 7550
+F 0 "#PWR0105" H 2100 7300 50  0001 C CNN
+F 1 "GND" H 2105 7377 50  0000 C CNN
+F 2 "" H 2100 7550 50  0001 C CNN
+F 3 "" H 2100 7550 50  0001 C CNN
+	1    2100 7550
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1600 7450 2100 7450
+Wire Wire Line
+	2100 7550 2100 7450
+Connection ~ 2100 7450
+$Comp
+L Device:R_Small R4
+U 1 1 60D2C10F
+P 1500 5350
+F 0 "R4" H 1559 5396 50  0000 L CNN
+F 1 "4.7k" H 1550 5350 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1500 5350 50  0001 C CNN
+F 3 "~" H 1500 5350 50  0001 C CNN
+	1    1500 5350
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1500 5450 1500 5650
+Connection ~ 1500 5650
+Wire Wire Line
+	1500 5650 1600 5650
+$Comp
+L Device:R_Small R2
+U 1 1 60D2ECFB
+P 1350 5350
+F 0 "R2" H 1250 5500 50  0000 L CNN
+F 1 "10k" H 1200 5400 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1350 5350 50  0001 C CNN
+F 3 "~" H 1350 5350 50  0001 C CNN
+	1    1350 5350
+	1    0    0    -1  
+$EndComp
+$Comp
+L Device:R_Small R1
+U 1 1 60D2B3F9
+P 1150 5350
+F 0 "R1" H 1000 5500 50  0000 L CNN
+F 1 "4.7k" H 1000 5350 50  0000 L CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 1150 5350 50  0001 C CNN
+F 3 "~" H 1150 5350 50  0001 C CNN
+	1    1150 5350
+	1    0    0    -1  
+$EndComp
+Connection ~ 4800 6800
+Wire Wire Line
+	4800 6850 4800 6800
+Wire Wire Line
+	4550 6850 4800 6850
+Wire Wire Line
+	4800 6800 5300 6800
+Wire Wire Line
+	4800 6750 4800 6800
+Wire Wire Line
+	4550 6750 4800 6750
+Text GLabel 4550 6650 2    50   Input ~ 0
+SW_POWER3.3
+Text GLabel 4550 6550 2    50   Input ~ 0
+SW_POWER3.3
+Wire Wire Line
+	4950 7050 4950 7150
+Connection ~ 4950 7050
+Wire Wire Line
+	4950 7150 4950 7250
+Connection ~ 4950 7150
+Wire Wire Line
+	4950 6950 4950 7050
+$Comp
+L power:GND #PWR0118
+U 1 1 61562832
+P 4950 7250
+F 0 "#PWR0118" H 4950 7000 50  0001 C CNN
+F 1 "GND" H 4955 7077 50  0000 C CNN
+F 2 "" H 4950 7250 50  0001 C CNN
+F 3 "" H 4950 7250 50  0001 C CNN
+	1    4950 7250
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2100 7450 2100 7350
+Wire Wire Line
+	1600 7150 1600 7450
+Text GLabel 2600 6250 2    50   Input ~ 0
+HP_DETECT
+Text GLabel 2600 6050 2    50   Input ~ 0
+BUTTON_5
+Text GLabel 2600 5950 2    50   Input ~ 0
+BUTTON_4
+Text GLabel 2600 6450 2    50   Output ~ 0
+PA_EN
+Text GLabel 3300 6100 1    50   Input ~ 0
+PN5180.IRQ
+Text GLabel 2600 5650 2    50   Input ~ 0
+BUTTON_PPLAY
+Text GLabel 2600 5850 2    50   Input ~ 0
+BUTTON_ROTARY
+Text GLabel 2600 5550 2    50   Input ~ 0
+BUTTON_PREV
+Text GLabel 2600 5750 2    50   Input ~ 0
+BUTTON_NEXT
+Connection ~ 1600 7150
+Connection ~ 1600 7050
+Wire Wire Line
+	1600 7150 1600 7050
+Wire Wire Line
+	1600 6950 1600 7050
+Text GLabel 1250 5850 0    50   Output ~ 0
+PCA_INTERRUPT
+Text GLabel 950  5550 0    50   Input ~ 0
+I2C_CLK
+Text GLabel 950  5650 0    50   Input ~ 0
+I2C_SDA
+$Comp
+L Interface_Expansion:PCA9555PW U1
+U 1 1 60D27158
+P 2100 6350
+F 0 "U1" H 2350 7400 50  0000 C CNN
+F 1 "PCA9555PW" H 2650 7400 50  0000 C CNN
+F 2 "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm" H 2100 6350 50  0001 C CNN
+F 3 "https://www.nxp.com/docs/en/data-sheet/PCA9555.pdf" H 2100 6350 50  0001 C CNN
+	1    2100 6350
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+3.3V #PWR0119
+U 1 1 6156AE92
+P 5300 6800
+F 0 "#PWR0119" H 5300 6650 50  0001 C CNN
+F 1 "+3.3V" H 5315 6973 50  0000 C CNN
+F 2 "" H 5300 6800 50  0001 C CNN
+F 3 "" H 5300 6800 50  0001 C CNN
+	1    5300 6800
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2100 5350 2100 5100
+Wire Wire Line
+	1500 5250 1500 5100
+$Comp
+L power:+3.3V #PWR0102
+U 1 1 60D2CB11
+P 1500 5100
+F 0 "#PWR0102" H 1500 4950 50  0001 C CNN
+F 1 "+3.3V" H 1515 5273 50  0000 C CNN
+F 2 "" H 1500 5100 50  0001 C CNN
+F 3 "" H 1500 5100 50  0001 C CNN
+	1    1500 5100
+	1    0    0    -1  
+$EndComp
+Connection ~ 1500 5100
+Wire Wire Line
+	2100 5100 1500 5100
+$Comp
+L Connector_Generic:Conn_01x10 J6
+U 1 1 61160535
+P 6050 1850
+F 0 "J6" V 6175 1796 50  0000 C CNN
+F 1 "RFID" V 6266 1796 50  0000 C CNN
+F 2 "Connector_JST:JST_PH_B10B-PH-K_1x10_P2.00mm_Vertical" H 6050 1850 50  0001 C CNN
+F 3 "~" H 6050 1850 50  0001 C CNN
+	1    6050 1850
+	0    1    1    0   
+$EndComp
+$Comp
+L power:GND #PWR0115
+U 1 1 61165EDE
+P 5350 1650
+F 0 "#PWR0115" H 5350 1400 50  0001 C CNN
+F 1 "GND" H 5355 1477 50  0000 C CNN
+F 2 "" H 5350 1650 50  0001 C CNN
+F 3 "" H 5350 1650 50  0001 C CNN
+	1    5350 1650
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	5550 1650 5550 1550
+Wire Wire Line
+	5550 1550 5350 1550
+Wire Wire Line
+	5350 1550 5350 1650
+Connection ~ 6450 1650
+Wire Wire Line
+	6450 1650 6350 1650
+Wire Wire Line
+	6450 1550 6450 1650
+Wire Wire Line
+	6650 1550 6450 1550
+Text GLabel 5650 1650 1    50   Output ~ 0
+PN5180.IRQ
+Text GLabel 5750 1650 1    50   Output ~ 0
+RFID.BUSY
+Text GLabel 5850 1650 1    50   Input ~ 0
+RFID.SCK
+Text GLabel 5950 1650 1    50   Output ~ 0
+RFID.MISO
+Text GLabel 6050 1650 1    50   Input ~ 0
+RFID_MOSI
+Text GLabel 6150 1650 1    50   Input ~ 0
+RFID.CS
+Text GLabel 6250 1650 1    50   Input ~ 0
+RFID.RST
+Text Notes 1900 4900 0    118  ~ 0
+Port-Expander
+Wire Wire Line
+	7200 4800 7150 4800
+NoConn ~ 5700 4800
+$Comp
+L power:GND #PWR0104
+U 1 1 60D2FA07
+P 7200 4800
+F 0 "#PWR0104" H 7200 4550 50  0001 C CNN
+F 1 "GND" H 7205 4627 50  0000 C CNN
+F 2 "" H 7200 4800 50  0001 C CNN
+F 3 "" H 7200 4800 50  0001 C CNN
+	1    7200 4800
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+3.3V #PWR0111
+U 1 1 60D6567C
+P 2950 3100
+F 0 "#PWR0111" H 2950 2950 50  0001 C CNN
+F 1 "+3.3V" H 2965 3273 50  0000 C CNN
+F 2 "" H 2950 3100 50  0001 C CNN
+F 3 "" H 2950 3100 50  0001 C CNN
+	1    2950 3100
+	1    0    0    -1  
+$EndComp
+Text GLabel 5700 4600 0    50   Input ~ 0
+EN
+Text GLabel 5700 4400 0    50   Output ~ 0
+NEOPIXEL
+NoConn ~ 7150 4200
+NoConn ~ 7150 4300
+Text GLabel 5700 4200 0    50   Output ~ 0
+I2S.BCLK
+NoConn ~ 5700 4700
+Text GLabel 7150 4600 2    50   Input ~ 0
+SDMMC.MISO
+Text GLabel 5700 4300 0    50   Output ~ 0
+SDMMC.SCK
+Text GLabel 7150 4700 2    50   Output ~ 0
+SDMMC.MOSI
+Text GLabel 5700 4500 0    50   Output ~ 0
+I2C_SDA
+Text GLabel 7150 4400 2    50   Output ~ 0
+I2C_CLK
+Connection ~ 2950 3100
+Wire Wire Line
+	5900 2700 5900 2350
+Wire Wire Line
+	5900 2350 6650 2350
+Wire Wire Line
+	6650 2350 6650 1550
+$Comp
+L power:+3.3V #PWR0101
+U 1 1 60D29148
+P 5250 3300
+F 0 "#PWR0101" H 5250 3150 50  0001 C CNN
+F 1 "+3.3V" H 5265 3473 50  0000 C CNN
+F 2 "" H 5250 3300 50  0001 C CNN
+F 3 "" H 5250 3300 50  0001 C CNN
+	1    5250 3300
+	1    0    0    -1  
+$EndComp
+Text GLabel 5700 3500 0    50   Input ~ 0
+PCA_INTERRUPT
+$Comp
+L power:GND #PWR0106
+U 1 1 60D33050
+P 7350 3300
+F 0 "#PWR0106" H 7350 3050 50  0001 C CNN
+F 1 "GND" V 7355 3172 50  0000 R CNN
+F 2 "" H 7350 3300 50  0001 C CNN
+F 3 "" H 7350 3300 50  0001 C CNN
+	1    7350 3300
+	0    -1   -1   0   
+$EndComp
+Text GLabel 7150 3800 2    50   Output ~ 0
+RFID.CS
+Text GLabel 7150 3400 2    50   Output ~ 0
+RFID_MOSI
+Text GLabel 7150 3900 2    50   Input ~ 0
+RFID.MISO
+Text GLabel 7150 4000 2    50   Output ~ 0
+RFID.SCK
+Text GLabel 7150 3500 2    50   Output ~ 0
+RFID.RST
+Text GLabel 5700 4000 0    50   Output ~ 0
+I2S.DOUT
+Text GLabel 5700 4100 0    50   Output ~ 0
+I2S.LRC
+NoConn ~ 7150 3600
+NoConn ~ 7150 3700
+NoConn ~ 5700 3400
+$Comp
+L Device:R_Small R6
+U 1 1 60D539DB
+P 4150 3800
+F 0 "R6" V 3954 3800 50  0000 C CNN
+F 1 "1k" V 4045 3800 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 4150 3800 50  0001 C CNN
+F 3 "~" H 4150 3800 50  0001 C CNN
+	1    4150 3800
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	3700 3800 3800 3800
+$Comp
+L Device:R_Small R5
+U 1 1 60D5E48F
+P 3800 3900
+F 0 "R5" H 3741 3854 50  0000 R CNN
+F 1 "100k" H 3741 3945 50  0000 R CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 3800 3900 50  0001 C CNN
+F 3 "~" H 3800 3900 50  0001 C CNN
+	1    3800 3900
+	-1   0    0    1   
+$EndComp
+Connection ~ 3800 3800
+Wire Wire Line
+	3800 3800 4050 3800
+Wire Wire Line
+	3400 4000 3600 4000
+$Comp
+L power:GND #PWR0110
+U 1 1 60D5F6A9
+P 3600 4000
+F 0 "#PWR0110" H 3600 3750 50  0001 C CNN
+F 1 "GND" H 3605 3827 50  0000 C CNN
+F 2 "" H 3600 4000 50  0001 C CNN
+F 3 "" H 3600 4000 50  0001 C CNN
+	1    3600 4000
+	1    0    0    -1  
+$EndComp
+Connection ~ 3600 4000
+Wire Wire Line
+	3600 4000 3800 4000
+Wire Wire Line
+	3400 3600 3400 3100
+Wire Wire Line
+	3400 3100 3450 3100
+$Comp
+L Device:R_Small R3
+U 1 1 60D64F10
+P 3200 3100
+F 0 "R3" V 3004 3100 50  0000 C CNN
+F 1 "100k" V 3095 3100 50  0000 C CNN
+F 2 "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" H 3200 3100 50  0001 C CNN
+F 3 "~" H 3200 3100 50  0001 C CNN
+	1    3200 3100
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	3300 3100 3400 3100
+Connection ~ 3400 3100
+Wire Wire Line
+	2950 3300 3750 3300
+Text GLabel 3750 2750 1    50   Output ~ 0
+SW_POWER3.3
+Wire Wire Line
+	3750 2900 3750 2750
+Text GLabel 5700 3900 0    50   Input ~ 0
+RFID.BUSY
+Wire Wire Line
+	7350 3300 7150 3300
+$Comp
+L lolind32pro:LolinD32Pro-MCU_Espressif-Tonuino_ESP32-rescue U2
+U 1 1 60D25940
+P 6450 4050
+F 0 "U2" H 6425 5025 50  0000 C CNN
+F 1 "LolinD32Pro" H 6425 4934 50  0000 C CNN
+F 2 "Module:Lolin_D32_PRO" H 6450 3850 50  0001 C CNN
+F 3 "" H 6450 3850 50  0001 C CNN
+	1    6450 4050
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2950 3100 3100 3100
+Wire Notes Line
+	3500 5950 7000 5950
+Text Notes 6050 6450 0    118  ~ 0
+SD
+Wire Notes Line
+	8250 2300 11200 2300
+Text Notes 9600 2600 0    118  ~ 0
+Neopixel\n
+Wire Notes Line
+	8250 1450 11200 1450
+Text Notes 9850 1650 0    118  ~ 0
+I2C
+Wire Notes Line
+	8250 500  8250 6450
+Text Notes 9650 700  0    118  ~ 0
+Reset
+Text Notes 4400 850  0    118  ~ 0
+ESP32 + RFID + Power
+Wire Wire Line
+	950  5650 1500 5650
+Wire Wire Line
+	950  5550 1150 5550
+Wire Wire Line
+	1150 5100 1150 5250
+Wire Wire Line
+	1150 5100 1350 5100
+Wire Wire Line
+	1150 5450 1150 5550
+Connection ~ 1150 5550
+Wire Wire Line
+	1150 5550 1600 5550
+Wire Wire Line
+	1350 5250 1350 5100
+Connection ~ 1350 5100
+Wire Wire Line
+	1350 5100 1500 5100
+Wire Wire Line
+	1600 5850 1350 5850
+Wire Wire Line
+	1350 5450 1350 5850
+Connection ~ 1350 5850
+Wire Wire Line
+	1350 5850 1250 5850
+Text GLabel 3700 6400 1    50   Input ~ 0
+ROTARY_DT
+Wire Wire Line
+	2600 6750 4050 6750
+Wire Wire Line
+	2600 6850 4050 6850
+Wire Wire Line
+	2600 6950 4050 6950
+Wire Wire Line
+	2600 7050 4050 7050
+Wire Wire Line
+	2600 7150 4050 7150
+Text GLabel 3400 6500 1    50   Input ~ 0
+ROTARY_CLK
+Wire Notes Line
+	5350 5950 5350 7700
+Wire Notes Line
+	7000 5950 7000 6500
+$Comp
+L Connector_Generic:Conn_02x08_Odd_Even J14
+U 1 1 617522B0
+P 4250 6850
+F 0 "J14" H 4300 7367 50  0000 C CNN
+F 1 "Ext" H 4300 7276 50  0000 C CNN
+F 2 "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical" H 4250 6850 50  0001 C CNN
+F 3 "~" H 4250 6850 50  0001 C CNN
+	1    4250 6850
+	1    0    0    -1  
+$EndComp
+Text GLabel 4050 7250 0    50   Input ~ 0
+GPIO5
+Wire Wire Line
+	4550 6950 4950 6950
+Wire Wire Line
+	4550 7050 4950 7050
+Wire Wire Line
+	4550 7150 4950 7150
+Text GLabel 4550 7250 2    50   Input ~ 0
+GPIO0
+Text GLabel 7150 4500 2    50   Output ~ 0
+GPIO0
+Text GLabel 7150 4100 2    50   Output ~ 0
+GPIO5
+$Comp
+L Transistor_FET:AO3401A Q2
+U 1 1 617BD302
+P 3650 3100
+F 0 "Q2" H 3854 3146 50  0000 L CNN
+F 1 "IRML2244" H 3854 3055 50  0000 L CNN
+F 2 "Package_TO_SOT_SMD:SOT-23" H 3850 3025 50  0001 L CIN
+F 3 "https://pdf1.alldatasheet.com/datasheet-pdf/view/520588/IRF/IRLML6244.html" H 3650 3100 50  0001 L CNN
+	1    3650 3100
+	1    0    0    -1  
+$EndComp
+$Comp
+L Transistor_FET:2N7002 Q1
+U 1 1 617C2D6E
+P 3500 3800
+F 0 "Q1" H 3705 3846 50  0000 L CNN
+F 1 "IRML6244" H 3705 3755 50  0000 L CNN
+F 2 "Package_TO_SOT_SMD:SOT-23" H 3700 3725 50  0001 L CIN
+F 3 "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF" H 3500 3800 50  0001 L CNN
+	1    3500 3800
+	-1   0    0    -1  
+$EndComp
+$Comp
+L Jumper:SolderJumper_2_Open JP4
+U 1 1 617B60FF
+P 3150 6150
+F 0 "JP4" H 3150 6250 50  0000 C CNN
+F 1 "SolderJ_Open" H 3000 5950 50  0000 C CNN
+F 2 "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm" H 3150 6150 50  0001 C CNN
+F 3 "~" H 3150 6150 50  0001 C CNN
+	1    3150 6150
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	3000 6150 2600 6150
+Wire Wire Line
+	5250 3300 5600 3300
+Wire Wire Line
+	5600 3300 5700 3300
+Connection ~ 5600 3300
+Wire Wire Line
+	5600 2800 5600 3300
+Wire Wire Line
+	5650 2800 5600 2800
+$Comp
+L Device:Jumper_NC_Dual JP1
+U 1 1 6116B791
+P 5900 2800
+F 0 "JP1" H 5900 2947 50  0000 C CNN
+F 1 "Jumper_NC_Dual" H 5500 2600 50  0000 C CNN
+F 2 "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical" H 5900 2800 50  0001 C CNN
+F 3 "~" H 5900 2800 50  0001 C CNN
+	1    5900 2800
+	-1   0    0    1   
+$EndComp
+Text GLabel 6150 2800 2    50   Input ~ 0
+SW_POWER3.3
+Wire Wire Line
+	4250 3800 5700 3800
+Wire Notes Line
+	3500 5950 3500 4600
+Wire Notes Line
+	3500 4600 500  4600
+Text GLabel 5700 3600 0    50   Input ~ 0
+IO36
+Text GLabel 5700 3700 0    50   Input ~ 0
+IO34
+Text GLabel 4050 6450 1    50   Input ~ 0
+IO36
+Wire Wire Line
+	4050 6450 4050 6650
+Text GLabel 3950 6450 1    50   Input ~ 0
+IO34
+Wire Wire Line
+	3950 6450 3950 6550
+Wire Wire Line
+	3950 6550 4050 6550
+$Comp
+L Jumper:Jumper_3_Open JP3
+U 1 1 61CB760F
+P 3400 6650
+F 0 "JP3" H 3400 6781 50  0000 C CNN
+F 1 "Jumper_3_Open" H 2750 5850 50  0000 C CNN
+F 2 "Jumper:SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm_NumberLabels" H 3400 6650 50  0001 C CNN
+F 3 "~" H 3400 6650 50  0001 C CNN
+	1    3400 6650
+	-1   0    0    1   
+$EndComp
+$Comp
+L Jumper:Jumper_3_Open JP2
+U 1 1 61CBA25D
+P 3700 6550
+F 0 "JP2" H 3800 6450 50  0000 C CNN
+F 1 "Jumper_3_Open" H 3350 5750 50  0000 C CNN
+F 2 "Jumper:SolderJumper-3_P1.3mm_Open_RoundedPad1.0x1.5mm_NumberLabels" H 3700 6550 50  0001 C CNN
+F 3 "~" H 3700 6550 50  0001 C CNN
+	1    3700 6550
+	-1   0    0    1   
+$EndComp
+Connection ~ 3950 6550
+Wire Wire Line
+	2600 6550 3450 6550
+Connection ~ 4050 6650
+Wire Wire Line
+	3300 6150 3300 6100
+Wire Wire Line
+	3150 6650 2600 6650
+Wire Wire Line
+	3650 6650 4050 6650
+$EndSCHEMATC
