@@ -2,6 +2,8 @@
 
 ## DEV-branch
 
+* 29.11.2026: Hardware: the KiCad and JLCPCB files of the mini4L, the headphone PCB and the rotary encoder baseplate are now published under [Hardware](Hardware) as well. The mini4L JLCPCB files haven't been checked again, see the README there.
+
 ## Version 3.3 (29.11.2026)
 
 * 29.11.2026: Hardware: the KiCad and JLCPCB files of the Complete (rev 5.1) are now published under [Hardware/Complete/rev5.1](Hardware/Complete/rev5.1), so the board can be ordered assembled from JLCPCB.
