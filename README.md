@@ -93,7 +93,8 @@ FTP — so the microSD card does not need to be removed.
 You could start on a breadboard with jumper wires. However, the simplier way is to kickstart right away
 with a PCB that was especially developed for ESPuino. There are [several available](https://forum.espuino.de/c/hardware/pcbs/11),
 but ["ESPuino Complete"](https://forum.espuino.de/t/espuino-complete/3817) can be considered being the
-latest one. This pcb can obtained via the [forum](https://forum.espuino.de/). It covers a charger
+latest one. Its design and manufacturing files (KiCad, Gerber, JLCPCB assembly files) are available in
+[Hardware/Complete](Hardware/Complete/rev5.1). It covers a charger
 for LiFePO4 or LiPo batteries (for sure also runs with USB-C only) and provides connectors for up to 5 buttons,
 rfid-reader, rotary encoder, i2c external, Neopixel, USB-C, µSD, speaker, [headphones PCB](https://forum.espuino.de/t/kopfhoererplatine-basierend-auf-ms6324-und-tda1308-bzw-lm4808m/1099) and some custom stuff.
 [Port-expander](https://www.nxp.com/docs/en/data-sheet/PCA9555.pdf) and [MAX98357a](https://www.analog.com/en/products/MAX98357A.html)
@@ -115,7 +116,7 @@ While headphone's plugged in, speaker is automatically disabled.
 - [Much more documentation in german
   language](https://forum.espuino.de/c/dokumentation/anleitungen/10).
 - There are already ready-to-use firmwares for [download available](https://github.com/biologist79/ESPuino-Firmware) that
-  probably already fit your needs. Further informations can be found [here](https://forum.espuino.de/t/fertige-espuino-firmwares-zum-runterladen/3941). [Complete](https://forum.espuino.de/t/espuino-complete/3817) is always already shipped with running firmware, so your ESPuino should start right away.
+  probably already fit your needs. Further informations can be found [here](https://forum.espuino.de/t/fertige-espuino-firmwares-zum-runterladen/3941).
 - ESPuino opens a wifi access point that you need to join. For further details please refer [the first start](https://forum.espuino.de/t/der-erste-start-deines-espuino/29).
 - Please make sure to read the [documentation of the web interface](https://forum.espuino.de/t/dokumentation-webinterface/2807).
 
