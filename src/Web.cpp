@@ -1458,6 +1458,8 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		genSettings["maxVolumeSp"].set(AUDIOPLAYER_VOLUME_MAX);
 		genSettings["maxVolumeHp"].set(18u); // gPrefsSettings.getUInt("maxVolumeHp", 0));
 		genSettings["sleepInactivity"].set(10u); // System_MaxInactivityTime
+		genSettings["jumpOffset"].set(SEEK_STEP_BUTTON_DEFAULT); // seconds per button press when seeking
+		genSettings["rotSeekStep"].set(SEEK_STEP_ROTARY_DEFAULT); // seconds per detent when seeking via a rotary gesture
 		genSettings["playMono"].set(false); // PLAY_MONO_SPEAKER
 		genSettings["savePosShutdown"].set(false); // SAVE_PLAYPOS_BEFORE_SHUTDOWN
 		genSettings["savePosRfidChge"].set(false); // SAVE_PLAYPOS_WHEN_RFID_CHANGE
