@@ -605,6 +605,9 @@ void AudioPlayer_Init(void) {
 	// (frees CPU on the shared core -- see AudioPlayer_ApplyTone() and forum thread #4675).
 	audio->settings.VU_LEVEL = false;
 
+	// Volume/mute fade: number of 50 ms steps (1 = fast ... 100 = slow, lib default 10 = 0.5 s)
+	audio->settings.VOL_FADING_SPEED = 3;
+
 	audio->audio_info_callback = Audio_InfoCallback;
 }
 
