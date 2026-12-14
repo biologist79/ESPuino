@@ -573,7 +573,6 @@ void AudioPlayer_Init(void) {
 	// DMA-settings must be adjusted before setting the pinout
 	if (System_GetOperationMode() == OPMODE_BLUETOOTH_SOURCE || System_GetOperationMode() == OPMODE_BLUETOOTH_SINK) {
 		// 8 x 192 frames x 2ch x 32 bit = 12 KB DMA (default 16 x 256 = 32 KB), keeps internal heap for BT
-		audio->settings.DMA_DESC_NUM = 8;
 		audio->settings.DMA_FRAME_NUM = 192;
 	} else {
 		// just use default-values
@@ -604,6 +603,9 @@ void AudioPlayer_Init(void) {
 	// ESPuino never reads the audio library's VU level, so skip its per-sample computation entirely
 	// (frees CPU on the shared core -- see AudioPlayer_ApplyTone() and forum thread #4675).
 	audio->settings.VU_LEVEL = false;
+
+	// Volume/mute fade: number of 50 ms steps (1 = fast ... 100 = slow, lib default 10 = 0.5 s)
+	audio->settings.VOL_FADING_SPEED = 3;
 
 	audio->audio_info_callback = Audio_InfoCallback;
 }

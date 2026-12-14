@@ -52,8 +52,8 @@
 			"controlled": "Control-LED",
 			"numidledots": "Number of LEDs in idle state",
 			"offsetpause": "Center pause LEDs",
-			"huestart": "Hue-Start for playlist progress",
-			"hueend": "Hue-End for playlist progress",
+			"huestart": "Hue-Start for track progress",
+			"hueend": "Hue-End for track progress",
 			"hueatmo": "Hue-Atmolight",
 			"satatmo": "Saturation-Atmolight",
 			"dimmablestates": "Dimmable steps",
@@ -153,7 +153,7 @@
 		},
 		"hostname": {
 			"title": "ESPuino's name (hostname)",
-			"placeholder": "espuino",
+			"placeholder": "ESPuino",
 			"validation": "Enter a valid hostname",
 			"explanation": "This is the name of your ESPuino as it appears in your network."
 		},
