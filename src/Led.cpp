@@ -1085,7 +1085,7 @@ AnimationReturnType Animation_Progress(const bool startNewAnimation, CRGBSet &le
 				// unambiguous "preview active" signal, at the cost of not showing the target itself.
 				leds[0] = CRGB::Blue;
 			} else {
-				leds[0].setHue((uint8_t) (85 - ((double) 90 / 100) * gPlayProperties.currentRelPos));
+				leds[0].setHue((uint8_t) ((float) gLedSettings.progressHueStart + ((float) gLedSettings.progressHueEnd - (float) gLedSettings.progressHueStart) / 100 * gPlayProperties.currentRelPos));
 			}
 		} else {
 			const uint32_t ledValue = std::clamp<uint32_t>(map(gPlayProperties.currentRelPos, 0, 98, 0, leds.size() * gLedSettings.dimmableStates), 0, leds.size() * gLedSettings.dimmableStates);

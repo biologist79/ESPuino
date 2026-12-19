@@ -52,8 +52,8 @@
 			"controlled": "LED de contrôle",
 			"numidledots": "Nombre de LED en état de veille",
 			"offsetpause": "LED pause centre",
-			"huestart": "Début de la couleur",
-			"hueend": "Fin de la couleur",
+			"huestart": "Teinte de début (progression de la piste)",
+			"hueend": "Teinte de fin (progression de la piste)",
 			"hueatmo": "Couleur d'ambiance",
 			"satatmo": "Saturation d'ambiance",
 			"dimmablestates": "Étapes à gradation",
@@ -153,7 +153,7 @@
 		},
 		"hostname": {
 			"title": "Nom de l'ESPuino (nom d'hôte)",
-			"placeholder": "espuino",
+			"placeholder": "ESPuino",
 			"validation": "Entrez un nom d'hôte valide",
 			"explanation": "C'est le nom de votre ESPuino tel qu'il apparaît dans votre réseau."
 		},
