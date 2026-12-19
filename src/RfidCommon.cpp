@@ -126,6 +126,11 @@ void Rfid_PreferenceLookupHandler(void) {
 				publishMqtt(topicRfid, gCurrentRfidTagId, false);
 	#endif
 
+				// music card in Spotify mode: back to normal mode; the card is read again after the restart and plays
+				if (System_GetOperationMode() == OPMODE_SPOTIFY) {
+					System_SetOperationMode(OPMODE_NORMAL);
+				}
+
 	#ifdef BLUETOOTH_ENABLE
 				// if music rfid was read, go back to normal mode
 				if (System_GetOperationMode() == OPMODE_BLUETOOTH_SINK) {

@@ -4,6 +4,7 @@
 #define OPMODE_NORMAL			0 // Normal mode
 #define OPMODE_BLUETOOTH_SINK	1 // Bluetooth sink mode. Player acts as as bluetooth speaker. WiFi is deactivated. Music from SD and webstreams can't be played.
 #define OPMODE_BLUETOOTH_SOURCE 2 // Bluetooth sourcemode. Player sennds audio to bluetooth speaker/headset. WiFi is deactivated. Music from SD and webstreams can't be played.
+#define OPMODE_SPOTIFY			3 // Spotify Connect (cspot). Never stored: power-off, deep sleep or a crash always return to normal mode.
 
 // Track-Control
 #define NO_ACTION	   0 // Dummy to unset track-control-command
@@ -55,6 +56,7 @@
 #define CMD_TOGGLE_BLUETOOTH_SINK_MODE	 140 // Toggles Normal/Bluetooth sink Mode
 #define CMD_TOGGLE_BLUETOOTH_SOURCE_MODE 141 // Toggles Normal/Bluetooth source Mode
 #define CMD_TOGGLE_MODE					 142 // Toggles Normal => Bluetooth sink => Bluetooth source => Normal Mode
+#define CMD_TOGGLE_SPOTIFY_MODE			 143 // Toggles Normal/Spotify Connect mode (needs SPOTIFY_ENABLE)
 #define CMD_ENABLE_FTP_SERVER			 150 // Enables FTP-server
 #define CMD_TELL_IP_ADDRESS				 151 // Command: ESPuino announces its IP-address via speech
 #define CMD_TELL_CURRENT_TIME			 152 // Command: ESPuino announces current time via speech

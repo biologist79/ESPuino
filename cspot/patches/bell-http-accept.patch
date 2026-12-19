@@ -1,0 +1,20 @@
+diff --git a/main/io/HTTPClient.cpp b/main/io/HTTPClient.cpp
+index 9c607d6..543e0ec 100644
+--- a/main/io/HTTPClient.cpp
++++ b/main/io/HTTPClient.cpp
+@@ -37,7 +37,14 @@ void HTTPClient::Response::rawRequest(const std::string& url,
+   socketStream << method << " " << urlParser.path << " HTTP/1.1" << reqEnd;
+   socketStream << "Host: " << urlParser.host << ":" << urlParser.port << reqEnd;
+   socketStream << "Connection: keep-alive" << reqEnd;
+-  socketStream << "Accept: */*" << reqEnd;
++  // domyślne Accept tylko gdy wywołujący nie podał własnego – serwery Spotify (clienttoken) biorą pierwsze
++  bool wlasneAccept = false;
++  for (auto& header : headers) {
++    std::string nazwa = header.first;
++    std::transform(nazwa.begin(), nazwa.end(), nazwa.begin(), [](unsigned char c) { return std::tolower(c); });
++    if (nazwa == "accept") wlasneAccept = true;
++  }
++  if (!wlasneAccept) socketStream << "Accept: */*" << reqEnd;
+ 
+   // Write content
+   if (content.size() > 0) {

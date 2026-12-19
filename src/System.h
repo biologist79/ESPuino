@@ -38,6 +38,11 @@ bool System_IsWebControlAllowed(void);
 void System_SetOperationMode(uint8_t opMode);
 uint8_t System_GetOperationMode(void);
 uint8_t System_GetOperationModeFromNvs(void);
+// Spotify mode: restart and come back in Spotify mode (used by cspot after session errors)
+void System_RestartKeepingSpotifyMode(void);
+// True for the first seconds after a switch into/out of Spotify mode: a card still lying on the
+// reader must not toggle the mode straight back
+bool System_IsModeSwitchCardGuardActive(void);
 void System_esp_print_tasks(void);
 void System_ShowWakeUpReason();
 void System_PauseTasksDuringUpload(bool pause);

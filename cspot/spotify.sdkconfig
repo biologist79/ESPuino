@@ -1,0 +1,12 @@
+# Additional ESP-IDF defaults for Spotify Connect (cspot) environments, applied on top of
+# sdkconfig.defaults by cspot/setup_cspot.py. Needs a board with PSRAM.
+
+# cspot task stack in PSRAM
+CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
+CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
+# CMAC for the Spotify handshake
+CONFIG_MBEDTLS_CMAC_C=y
+# TLS and WiFi/lwIP buffers in PSRAM: Spotify holds several TLS connections while playing, which
+# otherwise starves the web server of internal RAM (parallel page loads stalled)
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y

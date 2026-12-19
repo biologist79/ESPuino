@@ -132,7 +132,7 @@ void RotaryEncoder_Cyclic(void) {
 			}
 		}
 
-		if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
+		if (OPMODE_BLUETOOTH_SINK != System_GetOperationMode()) { // normal, BT source and Spotify: ESPuino owns the volume
 			auto newVol = AudioPlayer_GetCurrentVolume() + detents;
 			AudioPlayer_SetVolume(newVol);
 		} else {

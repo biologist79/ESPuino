@@ -21,3 +21,6 @@ html/locales/*.min.json
 html/js/*.min.min.js
 html/js/swaggerInitializer.min.js
 managed_components/
+
+# cspot checkout, created by cspot/setup_cspot.py
+cspot/upstream/

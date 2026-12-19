@@ -11,6 +11,7 @@
 #include "Log.h"
 #include "Mqtt.h"
 #include "Queues.h"
+#include "Spotify.h"
 #include "System.h"
 #include "Wlan.h"
 
@@ -205,6 +206,26 @@ void Cmd_Action(const uint16_t mod) {
 			break;
 		}
 
+		case CMD_TOGGLE_SPOTIFY_MODE: {
+#ifdef SPOTIFY_ENABLE
+			if (System_IsModeSwitchCardGuardActive()) {
+				// the card that just switched the mode is still lying on the reader
+				Log_Println("Spotify card ignored right after the mode switch", LOGLEVEL_INFO);
+			} else if (System_GetOperationMode() == OPMODE_SPOTIFY) {
+				System_IndicateOk();
+				System_SetOperationMode(OPMODE_NORMAL);
+			} else if (System_GetOperationMode() == OPMODE_NORMAL) {
+				System_IndicateOk();
+				System_SetOperationMode(OPMODE_SPOTIFY);
+			} else {
+				System_IndicateError();
+			}
+#else
+			System_IndicateError();
+#endif
+			break;
+		}
+
 #ifdef BLUETOOTH_ENABLE
 		case CMD_TOGGLE_BLUETOOTH_SINK_MODE: {
 			if (System_GetOperationModeFromNvs() == OPMODE_NORMAL) {
@@ -288,6 +309,8 @@ void Cmd_Action(const uint16_t mod) {
 		case CMD_PLAYPAUSE: {
 			if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
 				AudioPlayer_SetTrackControl(PAUSEPLAY);
+			} else if (OPMODE_SPOTIFY == System_GetOperationMode()) {
+				Spotify_PlayPause();
 			} else {
 				Bluetooth_PlayPauseTrack();
 			}
@@ -297,6 +320,8 @@ void Cmd_Action(const uint16_t mod) {
 		case CMD_PREVTRACK: {
 			if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
 				AudioPlayer_SetTrackControl(PREVIOUSTRACK);
+			} else if (OPMODE_SPOTIFY == System_GetOperationMode()) {
+				Spotify_Previous();
 			} else {
 				Bluetooth_PreviousTrack();
 			}
@@ -306,6 +331,8 @@ void Cmd_Action(const uint16_t mod) {
 		case CMD_NEXTTRACK: {
 			if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
 				AudioPlayer_SetTrackControl(NEXTTRACK);
+			} else if (OPMODE_SPOTIFY == System_GetOperationMode()) {
+				Spotify_Next();
 			} else {
 				Bluetooth_NextTrack();
 			}
@@ -338,7 +365,7 @@ void Cmd_Action(const uint16_t mod) {
 		}
 
 		case CMD_VOLUMEUP: {
-			if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
+			if (OPMODE_BLUETOOTH_SINK != System_GetOperationMode()) {
 				AudioPlayer_SetVolume(AudioPlayer_GetCurrentVolume() + 1);
 			} else {
 				Bluetooth_SetVolume(Bluetooth_GetCurrentVolume() + 1);
@@ -347,7 +374,7 @@ void Cmd_Action(const uint16_t mod) {
 		}
 
 		case CMD_VOLUMEDOWN: {
-			if ((OPMODE_NORMAL == System_GetOperationMode()) || (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode())) {
+			if (OPMODE_BLUETOOTH_SINK != System_GetOperationMode()) {
 				AudioPlayer_SetVolume(AudioPlayer_GetCurrentVolume() - 1);
 			} else {
 				Bluetooth_SetVolume(Bluetooth_GetCurrentVolume() - 1);

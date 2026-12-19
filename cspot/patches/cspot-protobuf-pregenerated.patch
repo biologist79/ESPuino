@@ -1,0 +1,28 @@
+diff --git a/cspot/CMakeLists.txt b/cspot/CMakeLists.txt
+index a543c25..a997f68 100644
+--- a/cspot/CMakeLists.txt
++++ b/cspot/CMakeLists.txt
+@@ -25,11 +25,18 @@ else()
+ endif()
+ 
+ # Build protobuf code
+-set(NANOPB_OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}")
+-file(GLOB PROTOS protobuf/*.proto)
+-nanopb_generate_cpp(PROTO_SRCS PROTO_HDRS RELPATH ${CMAKE_CURRENT_SOURCE_DIR} ${PROTOS})
+-add_custom_target(generate_proto_sources DEPENDS ${PROTO_SRCS} ${PROTO_HDRS})
+-set_source_files_properties(${PROTO_SRCS} ${PROTO_HDRS} PROPERTIES GENERATED TRUE)
++# PlatformIO does not run CMake custom commands, so the nanopb sources can be pre-generated
++# into protobuf_gen/ (see cspot-test/README.md). If they exist, they are used directly.
++if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/protobuf_gen/protobuf/mercury.pb.c)
++    file(GLOB PROTO_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/protobuf_gen/protobuf/*.pb.c)
++    list(APPEND EXTRA_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/protobuf_gen)
++else()
++    set(NANOPB_OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}")
++    file(GLOB PROTOS protobuf/*.proto)
++    nanopb_generate_cpp(PROTO_SRCS PROTO_HDRS RELPATH ${CMAKE_CURRENT_SOURCE_DIR} ${PROTOS})
++    add_custom_target(generate_proto_sources DEPENDS ${PROTO_SRCS} ${PROTO_HDRS})
++    set_source_files_properties(${PROTO_SRCS} ${PROTO_HDRS} PROPERTIES GENERATED TRUE)
++endif()
+ 
+ add_library(cspot STATIC ${SOURCES} ${PROTO_SRCS})
+ # PUBLIC to propagate includes from bell to cspot dependents

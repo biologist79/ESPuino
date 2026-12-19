@@ -1,0 +1,307 @@
+--- a/cspot/include/SpircHandler.h
++++ b/cspot/include/SpircHandler.h
+@@ -3,6 +3,7 @@
+ #include <stdint.h>    // for uint32_t, uint8_t
+ #include <functional>  // for function
+ #include <memory>      // for shared_ptr, unique_ptr
++#include <mutex>       // for recursive_mutex
+ #include <string>      // for string
+ #include <string_view>  // for string_view
+ #include <variant>     // for variant
+@@ -76,6 +77,12 @@
+ 
+   std::shared_ptr<cspot::PlaybackState> playbackState;
+ 
++  // stan odtwarzania (PlaybackState, lista utworów w TrackQueue) zmieniają zadanie cspot (ramki
++  // Spirc), wątek odtwarzacza (notifyAudio*) i TrackPlayer (trackLoaded), a sendCmd go koduje –
++  // wszystko pod tą blokadą. Nie trzymać jej przy wywołaniach TrackPlayer (stop() czeka na koniec
++  // jego zadania, które samo bierze tę blokadę) ani przy wysyłaniu przez MercurySession.
++  std::recursive_mutex stanMtx;
++
+   void sendCmd(MessageType typ);
+ 
+   void sendEvent(EventType type);
+--- a/cspot/src/SpircHandler.cpp
++++ b/cspot/src/SpircHandler.cpp
+@@ -33,9 +33,12 @@
+ 
+   auto trackLoadedCallback = [this](std::shared_ptr<QueuedTrack> track,
+                                     bool paused = false) {
+-    playbackState->setPlaybackState(paused ? PlaybackState::State::Paused
+-                                           : PlaybackState::State::Playing);
+-    playbackState->updatePositionMs(track->requestedPosition);
++    {
++      std::scoped_lock lock(stanMtx);
++      playbackState->setPlaybackState(paused ? PlaybackState::State::Paused
++                                             : PlaybackState::State::Playing);
++      playbackState->updatePositionMs(track->requestedPosition);
++    }
+ 
+     this->notify();
+ 
+@@ -80,7 +83,10 @@
+ void SpircHandler::loadTrackFromURI(const std::string& uri) {}
+ 
+ void SpircHandler::notifyAudioEnded() {
+-  playbackState->updatePositionMs(0);
++  {
++    std::scoped_lock lock(stanMtx);
++    playbackState->updatePositionMs(0);
++  }
+   notify();
+   trackPlayer->resetState(true);
+ }
+@@ -90,18 +96,21 @@
+ 
+   // sprawdzenie i przesunięcie kolejki jako jedna operacja w TrackQueue (cspot PR #179): nieaktualne
+   // powiadomienie (np. ze strumienia sprzed przebudowy kolejki) nie może przesunąć kolejki za wcześnie
+-  switch (trackQueue->notifyTrackReached(identifier, currentTrack)) {
+-    case TrackQueue::Reached::IGNORED:
+-      return;
+-    case TrackQueue::Reached::CONSUMED_PENDING:
+-      playbackState->updatePositionMs(currentTrack->requestedPosition);
++  {
++    std::scoped_lock lock(stanMtx);
++    switch (trackQueue->notifyTrackReached(identifier, currentTrack)) {
++      case TrackQueue::Reached::IGNORED:
++        return;
++      case TrackQueue::Reached::CONSUMED_PENDING:
++        playbackState->updatePositionMs(currentTrack->requestedPosition);
+ 
+-      // Reset position in queued track
+-      currentTrack->requestedPosition = 0;
+-      break;
+-    case TrackQueue::Reached::ADVANCED:
+-      playbackState->updatePositionMs(0);
+-      break;
++        // Reset position in queued track
++        currentTrack->requestedPosition = 0;
++        break;
++      case TrackQueue::Reached::ADVANCED:
++        playbackState->updatePositionMs(0);
++        break;
++    }
+   }
+ 
+   this->notify();
+@@ -110,7 +119,10 @@
+ }
+ 
+ void SpircHandler::updatePositionMs(uint32_t position) {
+-  playbackState->updatePositionMs(position);
++  {
++    std::scoped_lock lock(stanMtx);
++    playbackState->updatePositionMs(position);
++  }
+   notify();
+ }
+ 
+@@ -122,7 +134,10 @@
+ 
+ void SpircHandler::handleFrame(std::vector<uint8_t>& data) {
+   // Decode received spirc frame
+-  playbackState->decodeRemoteFrame(data);
++  {
++    std::scoped_lock lock(stanMtx);
++    playbackState->decodeRemoteFrame(data);
++  }
+ 
+   // diagnostyka: każdy komunikat Spirc (typ, nadawca, czy nadawca jest aktywny)
+   CSPOT_LOG(info, "Spirc: typ %d od %s, aktywny %d", (int)playbackState->remoteFrame.typ,
+@@ -138,10 +153,17 @@
+       CSPOT_LOG(debug, "Notify frame");
+ 
+       // Pause the playback if another player took control
+-      if (playbackState->isActive() &&
+-          playbackState->remoteFrame.device_state.is_active) {
++      bool przejal = false;
++      {
++        std::scoped_lock lock(stanMtx);
++        if (playbackState->isActive() &&
++            playbackState->remoteFrame.device_state.is_active) {
++          playbackState->setActive(false);
++          przejal = true;
++        }
++      }
++      if (przejal) {
+         CSPOT_LOG(debug, "Another player took control, pausing playback");
+-        playbackState->setActive(false);
+ 
+         this->trackPlayer->stop();
+         sendEvent(EventType::DISC);
+@@ -151,7 +173,10 @@
+     case MessageType_kMessageTypeSeek: {
+       this->trackPlayer->seekMs(playbackState->remoteFrame.position);
+ 
+-      playbackState->updatePositionMs(playbackState->remoteFrame.position);
++      {
++        std::scoped_lock lock(stanMtx);
++        playbackState->updatePositionMs(playbackState->remoteFrame.position);
++      }
+ 
+       notify();
+ 
+@@ -159,7 +184,10 @@
+       break;
+     }
+     case MessageType_kMessageTypeVolume:
+-      playbackState->setVolume(playbackState->remoteFrame.volume);
++      {
++        std::scoped_lock lock(stanMtx);
++        playbackState->setVolume(playbackState->remoteFrame.volume);
++      }
+       this->notify();
+       sendEvent(EventType::VOLUME, (int)playbackState->remoteFrame.volume);
+       break;
+@@ -189,16 +217,19 @@
+         break;
+       }
+ 
+-      playbackState->setActive(true);
+-
+-      playbackState->updatePositionMs(playbackState->remoteFrame.position);
+-      playbackState->setPlaybackState(PlaybackState::State::Playing);
+-
+-      playbackState->syncWithRemote();
+-
+-      // Update track list in case we have a new one
+-      trackQueue->updateTracks(playbackState->remoteFrame.state.position_ms,
+-                               true);
++      {
++        std::scoped_lock lock(stanMtx);
++        playbackState->setActive(true);
++
++        playbackState->updatePositionMs(playbackState->remoteFrame.position);
++        playbackState->setPlaybackState(PlaybackState::State::Playing);
++
++        playbackState->syncWithRemote();
++
++        // Update track list in case we have a new one
++        trackQueue->updateTracks(playbackState->remoteFrame.state.position_ms,
++                                 true);
++      }
+ 
+       this->notify();
+ 
+@@ -209,14 +240,18 @@
+     case MessageType_kMessageTypeReplace: {
+       CSPOT_LOG(debug, "Got replace frame %d",
+                 playbackState->remoteTracks.size());
+-      playbackState->syncWithRemote();
+-
+-      // 1st track is the current one, but update the position
+-      bool cleared = trackQueue->updateTracks(
+-          playbackState->remoteFrame.state.position_ms +
+-              ctx->timeProvider->getSyncedTimestamp() -
+-              playbackState->innerFrame.state.position_measured_at,
+-          false);
++      bool cleared;
++      {
++        std::scoped_lock lock(stanMtx);
++        playbackState->syncWithRemote();
++
++        // 1st track is the current one, but update the position
++        cleared = trackQueue->updateTracks(
++            playbackState->remoteFrame.state.position_ms +
++                ctx->timeProvider->getSyncedTimestamp() -
++                playbackState->innerFrame.state.position_measured_at,
++            false);
++      }
+ 
+       this->notify();
+ 
+@@ -243,17 +278,23 @@
+ }
+ 
+ void SpircHandler::setRemoteVolume(int volume) {
+-  playbackState->setVolume(volume);
++  {
++    std::scoped_lock lock(stanMtx);
++    playbackState->setVolume(volume);
++  }
+   notify();
+ }
+ 
+ void SpircHandler::ping() {
+-  if (!playbackState->isActive()) return;
+-  auto& st = playbackState->innerFrame.state;
+-  if (st.status == PlayStatus_kPlayStatusPlay) {
+-    // pozycja liczona od ostatniego pomiaru, jak przy pauzie
+-    uint32_t teraz = ctx->timeProvider->getSyncedTimestamp();
+-    playbackState->updatePositionMs(st.position_ms + (teraz - st.position_measured_at));
++  {
++    std::scoped_lock lock(stanMtx);
++    if (!playbackState->isActive()) return;
++    auto& st = playbackState->innerFrame.state;
++    if (st.status == PlayStatus_kPlayStatusPlay) {
++      // pozycja liczona od ostatniego pomiaru, jak przy pauzie
++      uint32_t teraz = ctx->timeProvider->getSyncedTimestamp();
++      playbackState->updatePositionMs(st.position_ms + (teraz - st.position_measured_at));
++    }
+   }
+   notify();
+ }
+@@ -263,7 +304,12 @@
+ }
+ 
+ bool SpircHandler::skipSong(TrackQueue::SkipDirection dir) {
+-  bool skipped = trackQueue->skipTrack(dir);
++  bool skipped;
++  {
++    // skipTrack zmienia playing_track_index w stanie wysyłanym do Spotify
++    std::scoped_lock lock(stanMtx);
++    skipped = trackQueue->skipTrack(dir);
++  }
+ 
+   // Reset track state
+   trackPlayer->resetState(!skipped);
+@@ -285,8 +331,12 @@
+ }
+ 
+ void SpircHandler::sendCmd(MessageType typ) {
+-  // Serialize current player state
+-  auto encodedFrame = playbackState->encodeCurrentFrame(typ);
++  // Serialize current player state (pod blokadą; wysyłanie już bez niej)
++  std::vector<uint8_t> encodedFrame;
++  {
++    std::scoped_lock lock(stanMtx);
++    encodedFrame = playbackState->encodeCurrentFrame(typ);
++  }
+ 
+   auto responseLambda = [=](MercurySession::Response& res) {
+   };
+@@ -300,13 +350,16 @@
+ }
+ 
+ void SpircHandler::setPause(bool isPaused) {
+-  if (isPaused) {
+-    CSPOT_LOG(debug, "External pause command");
+-    playbackState->setPlaybackState(PlaybackState::State::Paused);
+-  } else {
+-    CSPOT_LOG(debug, "External play command");
++  {
++    std::scoped_lock lock(stanMtx);
++    if (isPaused) {
++      CSPOT_LOG(debug, "External pause command");
++      playbackState->setPlaybackState(PlaybackState::State::Paused);
++    } else {
++      CSPOT_LOG(debug, "External play command");
+ 
+-    playbackState->setPlaybackState(PlaybackState::State::Playing);
++      playbackState->setPlaybackState(PlaybackState::State::Playing);
++    }
+   }
+   notify();
+   sendEvent(EventType::PLAY_PAUSE, isPaused);
+--- a/cspot/src/TrackQueue.cpp
++++ b/cspot/src/TrackQueue.cpp
+@@ -538,6 +538,9 @@
+       track->stepLoadCDNUrl(accessKey);
+ 
+       if (track->state == QueuedTrack::State::READY) {
++        // processTrack działa poza tracksMutex (na kopii listy), a preloadedTracks i currentTracks
++        // zmieniają równolegle updateTracks (zadanie cspot) i notifyTrackReached (wątek odtwarzacza)
++        std::scoped_lock lock(tracksMutex);
+         if (preloadedTracks.size() < MAX_TRACKS_PRELOAD) {
+           // Queue a new track to preload
+           queueNextTrack(preloadedTracks.size());
