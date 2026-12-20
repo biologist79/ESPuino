@@ -1,0 +1,128 @@
+diff --git a/cspot/include/SpircHandler.h b/cspot/include/SpircHandler.h
+index 7d558cd..1cbffbe 100644
+--- a/cspot/include/SpircHandler.h
++++ b/cspot/include/SpircHandler.h
+@@ -4,6 +4,7 @@
+ #include <functional>  // for function
+ #include <memory>      // for shared_ptr, unique_ptr
+ #include <string>      // for string
++#include <string_view>  // for string_view
+ #include <variant>     // for variant
+ #include <vector>      // for vector
+ 
+@@ -52,7 +53,8 @@ class SpircHandler {
+ 
+   bool nextSong();
+ 
+-  void notifyAudioReachedPlayback();
++  // identifier: QueuedTrack::identifier utworu, który zaczął grać (cspot PR #179, cf35da4)
++  void notifyAudioReachedPlayback(std::string_view identifier = {});
+   void notifyAudioEnded();
+   void updatePositionMs(uint32_t position);
+   void setRemoteVolume(int volume);
+@@ -61,6 +63,10 @@ class SpircHandler {
+ 
+   void disconnect();
+ 
++  // „ping”: świeży stan (gram/pauza, bieżąca pozycja) do Spotify, gdy urządzenie jest aktywne –
++  // przy sprawdzaniu przez telefon (getInfo) i co kilkanaście sekund w trakcie grania
++  void ping();
++
+  private:
+   std::shared_ptr<cspot::Context> ctx;
+   std::shared_ptr<cspot::TrackPlayer> trackPlayer;
+diff --git a/cspot/src/PlaybackState.cpp b/cspot/src/PlaybackState.cpp
+index 72697c2..3ecfaaf 100644
+--- a/cspot/src/PlaybackState.cpp
++++ b/cspot/src/PlaybackState.cpp
+@@ -76,7 +76,8 @@ PlaybackState::PlaybackState(std::shared_ptr<cspot::Context> ctx) {
+   addCapability(CapabilityType_kSupportedTypes, -1,
+                 std::vector<std::string>(
+                     {"audio/track", "audio/episode", "audio/episode+track"}));
+-  innerFrame.device_state.capabilities_count = 8;
++  // jak cspot PR #179 (947c345): liczba faktycznie dodanych – wpisane na sztywno 8 gubiło kSupportedTypes
++  innerFrame.device_state.capabilities_count = capabilityIndex;
+ }
+ 
+ PlaybackState::~PlaybackState() {
+diff --git a/cspot/src/SpircHandler.cpp b/cspot/src/SpircHandler.cpp
+index 8d8add6..7e3576e 100644
+--- a/cspot/src/SpircHandler.cpp
++++ b/cspot/src/SpircHandler.cpp
+@@ -85,26 +85,23 @@ void SpircHandler::notifyAudioEnded() {
+   trackPlayer->resetState(true);
+ }
+ 
+-void SpircHandler::notifyAudioReachedPlayback() {
+-  int offset = 0;
++void SpircHandler::notifyAudioReachedPlayback(std::string_view identifier) {
++  std::shared_ptr<QueuedTrack> currentTrack;
+ 
+-  // get HEAD track
+-  auto currentTrack = trackQueue->consumeTrack(nullptr, offset);
+-
+-  // Do not execute when meta is already updated
+-  if (trackQueue->notifyPending) {
+-    trackQueue->notifyPending = false;
+-
+-    playbackState->updatePositionMs(currentTrack->requestedPosition);
+-
+-    // Reset position in queued track
+-    currentTrack->requestedPosition = 0;
+-  } else {
+-    trackQueue->skipTrack(TrackQueue::SkipDirection::NEXT, false);
+-    playbackState->updatePositionMs(0);
++  // sprawdzenie i przesunięcie kolejki jako jedna operacja w TrackQueue (cspot PR #179): nieaktualne
++  // powiadomienie (np. ze strumienia sprzed przebudowy kolejki) nie może przesunąć kolejki za wcześnie
++  switch (trackQueue->notifyTrackReached(identifier, currentTrack)) {
++    case TrackQueue::Reached::IGNORED:
++      return;
++    case TrackQueue::Reached::CONSUMED_PENDING:
++      playbackState->updatePositionMs(currentTrack->requestedPosition);
+ 
+-    // we moved to next track, re-acquire currentTrack again
+-    currentTrack = trackQueue->consumeTrack(nullptr, offset);
++      // Reset position in queued track
++      currentTrack->requestedPosition = 0;
++      break;
++    case TrackQueue::Reached::ADVANCED:
++      playbackState->updatePositionMs(0);
++      break;
+   }
+ 
+   this->notify();
+@@ -127,7 +124,16 @@ void SpircHandler::handleFrame(std::vector<uint8_t>& data) {
+   // Decode received spirc frame
+   playbackState->decodeRemoteFrame(data);
+ 
++  // diagnostyka: każdy komunikat Spirc (typ, nadawca, czy nadawca jest aktywny)
++  CSPOT_LOG(info, "Spirc: typ %d od %s, aktywny %d", (int)playbackState->remoteFrame.typ,
++            playbackState->remoteFrame.ident ? playbackState->remoteFrame.ident : "?",
++            (int)playbackState->remoteFrame.device_state.is_active);
++
+   switch (playbackState->remoteFrame.typ) {
++    case MessageType_kMessageTypeHello:
++      // jak librespot (spirc.rs): odpowiedź na Hello aktualnym stanem – telefon sprawdza, kto gra
++      notify();
++      break;
+     case MessageType_kMessageTypeNotify: {
+       CSPOT_LOG(debug, "Notify frame");
+ 
+@@ -241,6 +247,17 @@ void SpircHandler::setRemoteVolume(int volume) {
+   notify();
+ }
+ 
++void SpircHandler::ping() {
++  if (!playbackState->isActive()) return;
++  auto& st = playbackState->innerFrame.state;
++  if (st.status == PlayStatus_kPlayStatusPlay) {
++    // pozycja liczona od ostatniego pomiaru, jak przy pauzie
++    uint32_t teraz = ctx->timeProvider->getSyncedTimestamp();
++    playbackState->updatePositionMs(st.position_ms + (teraz - st.position_measured_at));
++  }
++  notify();
++}
++
+ void SpircHandler::notify() {
+   this->sendCmd(MessageType_kMessageTypeNotify);
+ }

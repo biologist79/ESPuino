@@ -1,0 +1,262 @@
+diff --git a/cspot/include/MercurySession.h b/cspot/include/MercurySession.h
+index 91f05f5..4e5fe2c 100644
+--- a/cspot/include/MercurySession.h
++++ b/cspot/include/MercurySession.h
+@@ -123,6 +123,8 @@ class MercurySession : public bell::Task, public cspot::Session {
+   std::string countryCode = "";
+ 
+   std::mutex isRunningMutex;
++  // mapy odpowiedzi i wspólny nagłówek: execute/requestAudioKey wołane z kilku wątków (odtwarzacz, cspot)
++  std::mutex mapyMutex;
+   std::atomic<bool> isRunning = false;
+   std::atomic<bool> isReconnecting = false;
+   std::atomic<bool> executeEstabilishedCallback = false;
+diff --git a/cspot/src/MercurySession.cpp b/cspot/src/MercurySession.cpp
+index 7aafbb7..2090dd1 100644
+--- a/cspot/src/MercurySession.cpp
++++ b/cspot/src/MercurySession.cpp
+@@ -22,7 +22,7 @@
+ using namespace cspot;
+ 
+ MercurySession::MercurySession(std::shared_ptr<TimeProvider> timeProvider)
+-    : bell::Task("mercury_dispatcher", 4 * 1024, 3, 1) {
++    : bell::Task("mercury_dispatcher", 16 * 1024, 3, 1) {
+   this->timeProvider = timeProvider;
+ }
+ 
+@@ -35,17 +35,21 @@ void MercurySession::runTask() {
+   std::scoped_lock lock(this->isRunningMutex);
+ 
+   this->executeEstabilishedCallback = true;
++  // bez tego lastPingTimestamp = -1 do pierwszego pingu (do 2 min) i każdy timeout odczytu wymusza reconnect
++  this->lastPingTimestamp = timeProvider->getSyncedTimestamp();
+   while (isRunning) {
+     cspot::Packet packet = {};
+     try {
+-      packet = shanConn->recvPacket();
++      auto polacz = polaczenie();
++      if (!polacz) throw std::runtime_error("brak połączenia z serwerem");
++      packet = polacz->recvPacket();
+       CSPOT_LOG(info, "Received packet, command: %d", packet.command);
+ 
+       if (static_cast<RequestType>(packet.command) == RequestType::PING) {
+         timeProvider->syncWithPingPacket(packet.data);
+ 
+         this->lastPingTimestamp = timeProvider->getSyncedTimestamp();
+-        this->shanConn->sendPacket(0x49, packet.data);
++        polacz->sendPacket(0x49, packet.data);
+       } else {
+         this->packetQueue.push(packet);
+       }
+@@ -63,29 +67,29 @@ void MercurySession::runTask() {
+ }
+ 
+ void MercurySession::reconnect() {
+-  isReconnecting = true;
++  isReconnecting = true;   // wysyłki z innych wątków są w tym czasie pomijane
+ 
+-  try {
+-    this->conn = nullptr;
+-    this->shanConn = nullptr;
+-
+-    this->connectWithRandomAp();
+-    this->authenticate(this->authBlob);
++  // pętla zamiast rekurencji: przy długim braku sieci rekurencja zjadała stos (jak cspot PR #179)
++  while (isRunning) {
++    try {
++      ustawPolaczenie(nullptr);
++      this->conn = nullptr;
+ 
+-    CSPOT_LOG(info, "Reconnection successful");
++      this->connectWithRandomAp();
++      this->authenticate(this->authBlob);
+ 
+-    BELL_SLEEP_MS(100);
++      CSPOT_LOG(info, "Reconnection successful");
+ 
+-    lastPingTimestamp = timeProvider->getSyncedTimestamp();
+-    isReconnecting = false;
++      BELL_SLEEP_MS(100);
+ 
+-    this->executeEstabilishedCallback = true;
+-  } catch (...) {
+-    CSPOT_LOG(error, "Cannot reconnect, will retry in 5s");
+-    BELL_SLEEP_MS(5000);
++      lastPingTimestamp = timeProvider->getSyncedTimestamp();
++      isReconnecting = false;
+ 
+-    if (isRunning) {
+-      return reconnect();
++      this->executeEstabilishedCallback = true;
++      return;
++    } catch (...) {
++      CSPOT_LOG(error, "Cannot reconnect, will retry in 5s");
++      BELL_SLEEP_MS(5000);
+     }
+   }
+ }
+@@ -109,6 +113,7 @@ bool MercurySession::triggerTimeout() {
+ }
+ 
+ void MercurySession::unregister(uint64_t sequenceId) {
++  std::scoped_lock lock(mapyMutex);
+   auto callback = this->callbacks.find(sequenceId);
+ 
+   if (callback != this->callbacks.end()) {
+@@ -117,6 +122,7 @@ void MercurySession::unregister(uint64_t sequenceId) {
+ }
+ 
+ void MercurySession::unregisterAudioKey(uint32_t sequenceId) {
++  std::scoped_lock lock(mapyMutex);
+   auto callback = this->audioKeyCallbacks.find(sequenceId);
+ 
+   if (callback != this->audioKeyCallbacks.end()) {
+@@ -160,10 +166,16 @@ void MercurySession::handlePacket() {
+       // First four bytes mark the sequence id
+       auto seqId = ntohl(extract<uint32_t>(packet.data, 0));
+ 
+-      if (this->audioKeyCallbacks.count(seqId) > 0) {
++      AudioKeyCallback cb = nullptr;
++      {
++        std::scoped_lock lock(mapyMutex);
++        auto it = this->audioKeyCallbacks.find(seqId);
++        if (it != this->audioKeyCallbacks.end()) cb = it->second;
++      }
++      if (cb) {
+         auto success = static_cast<RequestType>(packet.command) ==
+                        RequestType::AUDIO_KEY_SUCCESS_RESPONSE;
+-        this->audioKeyCallbacks[seqId](success, packet.data);
++        cb(success, packet.data);
+       }
+ 
+       break;
+@@ -174,20 +186,29 @@ void MercurySession::handlePacket() {
+       CSPOT_LOG(debug, "Received mercury packet");
+ 
+       auto response = this->decodeResponse(packet.data);
+-      if (this->callbacks.count(response.sequenceId) > 0) {
+-        auto seqId = response.sequenceId;
+-        this->callbacks[response.sequenceId](response);
+-        this->callbacks.erase(this->callbacks.find(seqId));
++      ResponseCallback cb = nullptr;
++      {
++        std::scoped_lock lock(mapyMutex);
++        auto it = this->callbacks.find(response.sequenceId);
++        if (it != this->callbacks.end()) {
++          cb = std::move(it->second);
++          this->callbacks.erase(it);
++        }
+       }
++      if (cb) cb(response);
+       break;
+     }
+     case RequestType::SUBRES: {
+       auto response = decodeResponse(packet.data);
+ 
+       auto uri = std::string(response.mercuryHeader.uri);
+-      if (this->subscriptions.count(uri) > 0) {
+-        this->subscriptions[uri](response);
++      ResponseCallback cb = nullptr;
++      {
++        std::scoped_lock lock(mapyMutex);
++        auto it = this->subscriptions.find(uri);
++        if (it != this->subscriptions.end()) cb = it->second;
+       }
++      if (cb) cb(response);
+       break;
+     }
+     default:
+@@ -199,19 +220,24 @@ void MercurySession::failAllPending() {
+   Response response = {};
+   response.fail = true;
+ 
++  // mapy przejęte pod blokadą, odpowiedzi wywołane już bez niej
++  std::unordered_map<uint64_t, ResponseCallback> cbs;
++  std::unordered_map<std::string, ResponseCallback> subs;
++  {
++    std::scoped_lock lock(mapyMutex);
++    cbs.swap(this->callbacks);
++    subs.swap(this->subscriptions);
++  }
++
+   // Fail all callbacks
+-  for (auto& it : this->callbacks) {
++  for (auto& it : cbs) {
+     it.second(response);
+   }
+ 
+   // Fail all subscriptions
+-  for (auto& it : this->subscriptions) {
++  for (auto& it : subs) {
+     it.second(response);
+   }
+-
+-  // Remove references
+-  this->subscriptions = {};
+-  this->callbacks = {};
+ }
+ 
+ MercurySession::Response MercurySession::decodeResponse(
+@@ -251,6 +277,9 @@ uint64_t MercurySession::executeSubscription(RequestType method,
+   CSPOT_LOG(debug, "Executing Mercury Request, type %s",
+             RequestTypeMap[method].c_str());
+ 
++  // nagłówek, mapy i numer sekwencji pod blokadą; samo wysłanie już bez niej
++  std::unique_lock lock(mapyMutex);
++
+   // Encode header
+   pbPutString(uri, tempMercuryHeader.uri);
+   pbPutString(RequestTypeMap[method], tempMercuryHeader.method);
+@@ -304,22 +333,27 @@ uint64_t MercurySession::executeSubscription(RequestType method,
+ 
+   // Bump sequence id
+   this->sequenceId += 1;
++  uint64_t seq = this->sequenceId - 1;
++  lock.unlock();
+ 
+   try {
+-    this->shanConn->sendPacket(
+-        static_cast<std::underlying_type<RequestType>::type>(method),
+-        sequenceIdBytes);
++    // kopia połączenia: podczas ponownego łączenia nie wysyłamy (zapytanie dostanie błąd z failAllPending
++    // albo upłynie jego czas), a kopia nie zniknie w trakcie wysyłki
++    auto polacz = polaczenie();
++    if (polacz && !isReconnecting)
++      polacz->sendPacket(static_cast<std::underlying_type<RequestType>::type>(method), sequenceIdBytes);
+   } catch (...) {
+     // @TODO: handle disconnect
+   }
+ 
+-  return this->sequenceId - 1;
++  return seq;
+ }
+ 
+ uint32_t MercurySession::requestAudioKey(const std::vector<uint8_t>& trackId,
+                                          const std::vector<uint8_t>& fileId,
+                                          AudioKeyCallback audioCallback) {
+   auto buffer = fileId;
++  std::unique_lock lock(mapyMutex);
+ 
+   // Store callback
+   this->audioKeyCallbacks.insert({this->audioKeySequence, audioCallback});
+@@ -334,14 +368,17 @@ uint32_t MercurySession::requestAudioKey(const std::vector<uint8_t>& trackId,
+ 
+   // Bump audio key sequence
+   this->audioKeySequence += 1;
++  uint32_t seq = audioKeySequence - 1;
++  lock.unlock();
+ 
+   // Used for broken connection detection
+   // this->lastRequestTimestamp = timeProvider->getSyncedTimestamp();
+   try {
+-    this->shanConn->sendPacket(
+-        static_cast<uint8_t>(RequestType::AUDIO_KEY_REQUEST_COMMAND), buffer);
++    auto polacz = polaczenie();
++    if (polacz && !isReconnecting)
++      polacz->sendPacket(static_cast<uint8_t>(RequestType::AUDIO_KEY_REQUEST_COMMAND), buffer);
+   } catch (...) {
+     // @TODO: Handle disconnect
+   }
+-  return audioKeySequence - 1;
++  return seq;
+ }

@@ -1,0 +1,576 @@
+diff --git a/cspot/include/AccessKeyFetcher.h b/cspot/include/AccessKeyFetcher.h
+index 85f44bb..9e8d8e6 100644
+--- a/cspot/include/AccessKeyFetcher.h
++++ b/cspot/include/AccessKeyFetcher.h
+@@ -4,13 +4,26 @@
+ #include <functional>  // for function
+ #include <memory>      // for shared_ptr
+ #include <string>      // for string
++#include <vector>
+ 
+ namespace cspot {
++// login5 odrzucił dane logowania z bieżącej sesji (INVALID_CREDENTIALS) – main.cpp łączy od nowa
++extern std::atomic<bool> daneLogowaniaOdrzucone;
++
+ struct Context;
+ 
++// diagnostyka tokenu (panel /api/token): stan jako JSON i wymuszenie odnowienia w osobnym zadaniu
++std::string stanTokenu();
++// diagnostyka logowania (ustawia main.cpp): nazwa z telefonu/NVS, rodzaj danych z telefonu i z APWelcome
++extern std::string nazwaLogowania;
++extern int typDanychTelefonu, typDanychAp;
++bool wymusOdnowienieTokenu();
++void obsluzWymuszenieTokenu();   // wywołuje pętla wątku cspot
++
+ class AccessKeyFetcher {
+  public:
+   AccessKeyFetcher(std::shared_ptr<cspot::Context> ctx);
++  ~AccessKeyFetcher();
+ 
+   /**
+   * @brief Checks if key is expired
+@@ -30,11 +43,21 @@ class AccessKeyFetcher {
+   */
+   void updateAccessKey();
+ 
++ void wymus();   // odnowienie od razu, z pominięciem przerwy po błędach (diagnostyka)
++
+  private:
++  friend std::string stanTokenu();
+   std::shared_ptr<cspot::Context> ctx;
+ 
+   std::atomic<bool> keyPending = false;
+   std::string accessKey;
+-  long long int expiresAt;
++  long long int expiresAt = 0;
++
++  // jak w go-librespot: Client-Token i dane z ostatniej odpowiedzi login5 (do odnawiania)
++  std::string clientToken;
++  std::string login5Uzytkownik;
++  std::vector<uint8_t> login5Dane;
++  std::string pobierzClientToken();
++  int login5(const std::string& uzytkownik, const std::vector<uint8_t>& dane);
+ };
+ }  // namespace cspot
+diff --git a/cspot/src/AccessKeyFetcher.cpp b/cspot/src/AccessKeyFetcher.cpp
+index 2d9783d..f426682 100644
+--- a/cspot/src/AccessKeyFetcher.cpp
++++ b/cspot/src/AccessKeyFetcher.cpp
+@@ -1,139 +1,410 @@
++// Token dostępu (login5) jak w go-librespot (login5/login5.go, session/client_token.go):
++// - Client-Token z https://clienttoken.spotify.com/v1/clienttoken (client_id keymaster, device_id, dane platformy),
++// - login5 https://login5.spotify.com/v3/login: pierwszy raz danymi z logowania do AP (APWelcome
++//   reusable_auth_credentials), każde następne odnowienie danymi z poprzedniej odpowiedzi login5
++//   (LoginOk.stored_credential + username),
++// - wyzwania hashcash rozwiązywane jak w go-librespot (login5/hashcash.go).
++// Protobuf kodowany ręcznie, bo okrojone login5.proto w cspot nie ma tych pól.
+ #include "AccessKeyFetcher.h"
+ 
+-#include <cstring>           // for strrchr
+-#include <initializer_list>  // for initializer_list
+-#include <map>               // for operator!=, operator==
+-#include <type_traits>       // for remove_extent_t
+-#include <vector>            // for vector
++#include <chrono>
++#include <cstring>
++#include <functional>
++#include <vector>
+ 
+-#include "BellLogger.h"    // for AbstractLogger
+-#include "CSpotContext.h"  // for Context
++#include "BellLogger.h"
++#include "CSpotContext.h"
++#include "Crypto.h"
+ #include "HTTPClient.h"
+-#include "Logger.h"            // for CSPOT_LOG
+-#include "MercurySession.h"    // for MercurySession, MercurySession::Res...
+-#include "NanoPBExtensions.h"  // for bell::nanopb::encode...
+-#include "NanoPBHelper.h"      // for pbEncode and pbDecode
+-#include "Packet.h"            // for cspot
+-#include "TimeProvider.h"      // for TimeProvider
+-#include "Utils.h"             // for string_format
+-
+-#ifdef BELL_ONLY_CJSON
+-#include "cJSON.h"
+-#else
+-#include "nlohmann/json.hpp"      // for basic_json<>::object_t, basic_json
+-#include "nlohmann/json_fwd.hpp"  // for json
+-#endif
+-
+-#include "protobuf/login5.pb.h"  // for LoginRequest
++#include "Logger.h"
++#include "TimeProvider.h"
++#include "Utils.h"
+ 
+ using namespace cspot;
+ 
+-static std::string CLIENT_ID =
+-    "65b708073fc0480ea92a077233ca87bd";  // Spotify web client's client id
+-
+-static std::string SCOPES =
+-    "streaming,user-library-read,user-library-modify,user-top-read,user-read-"
+-    "recently-played";  // Required access scopes
+-
+-AccessKeyFetcher::AccessKeyFetcher(std::shared_ptr<cspot::Context> ctx)
+-    : ctx(ctx) {}
+-
+-bool AccessKeyFetcher::isExpired() {
+-  if (accessKey.empty()) {
+-    return true;
++// keymaster, jak librespot.ClientIdHex w go-librespot: dane logowania są związane z tym identyfikatorem
++static const std::string CLIENT_ID = "65b708073fc0480ea92a077233ca87bd";
++static const std::string CLIENT_VERSION = "0.6.0.gcspot000";   // jak SpotifyLikeClientVersion()
++static const std::string USER_AGENT = "cspot-audioesp/2.6";
++
++std::atomic<bool> cspot::daneLogowaniaOdrzucone{false};
++
++// diagnostyka: bieżący obiekt i wyniki ostatnich prób (panel /api/token)
++static AccessKeyFetcher* biezacy = nullptr;
++static std::atomic<int> odnowieniaOk{0}, odnowieniaBlad{0}, ostatniWynik{-2};
++static std::atomic<int> ostatnieZrodlo{0};   // 1 = dane z sesji AP, 2 = dane z login5
++static std::atomic<bool> wymuszaniePending{false};
++std::string cspot::nazwaLogowania;
++int cspot::typDanychTelefonu = -1, cspot::typDanychAp = -1;
++static std::string ostatniaNazwa;   // nazwa wysłana do login5 w ostatniej próbie
++
++// ── minimalny protobuf ───────────────────────────────────────────────────────────────────────────
++namespace {
++using Bufor = std::vector<uint8_t>;
++
++void varint(Bufor& o, uint64_t v) {
++  while (v >= 0x80) {
++    o.push_back((uint8_t)(v | 0x80));
++    v >>= 7;
+   }
+-
+-  if (ctx->timeProvider->getSyncedTimestamp() > expiresAt) {
+-    return true;
++  o.push_back((uint8_t)v);
++}
++void klucz(Bufor& o, int pole, int typ) { varint(o, ((uint64_t)pole << 3) | typ); }
++void liczba(Bufor& o, int pole, uint64_t v) {
++  klucz(o, pole, 0);
++  varint(o, v);
++}
++void bajty(Bufor& o, int pole, const uint8_t* d, size_t n) {
++  klucz(o, pole, 2);
++  varint(o, n);
++  o.insert(o.end(), d, d + n);
++}
++void bajty(Bufor& o, int pole, const Bufor& b) { bajty(o, pole, b.data(), b.size()); }
++void tekst(Bufor& o, int pole, const std::string& s) { bajty(o, pole, (const uint8_t*)s.data(), s.size()); }
++
++struct Pole {
++  int nr = 0, typ = 0;
++  uint64_t v = 0;
++  const uint8_t* d = nullptr;
++  size_t n = 0;
++  Bufor b() const { return Bufor(d, d + n); }
++  std::string s() const { return std::string((const char*)d, n); }
++};
++
++bool czytajVarint(const uint8_t*& p, const uint8_t* k, uint64_t& v) {
++  v = 0;
++  for (int przes = 0; p < k && przes < 64; przes += 7) {
++    uint8_t c = *p++;
++    v |= (uint64_t)(c & 0x7f) << przes;
++    if (!(c & 0x80)) return true;
+   }
+-
+   return false;
+ }
+ 
+-std::string AccessKeyFetcher::getAccessKey() {
+-  if (!isExpired()) {
+-    return accessKey;
++// wywołuje f dla każdego pola wiadomości; false = uszkodzone dane
++bool czytaj(const uint8_t* d, size_t n, const std::function<void(const Pole&)>& f) {
++  const uint8_t *p = d, *k = d + n;
++  while (p < k) {
++    uint64_t kl;
++    if (!czytajVarint(p, k, kl)) return false;
++    Pole x;
++    x.nr = (int)(kl >> 3);
++    x.typ = (int)(kl & 7);
++    if (x.typ == 0) {
++      if (!czytajVarint(p, k, x.v)) return false;
++    } else if (x.typ == 2) {
++      uint64_t dl;
++      if (!czytajVarint(p, k, dl) || dl > (uint64_t)(k - p)) return false;
++      x.d = p;
++      x.n = dl;
++      p += dl;
++    } else if (x.typ == 1) {
++      if (k - p < 8) return false;
++      p += 8;
++    } else if (x.typ == 5) {
++      if (k - p < 4) return false;
++      p += 4;
++    } else {
++      return false;
++    }
++    f(x);
+   }
+-
+-  updateAccessKey();
+-
+-  return accessKey;
++  return true;
++}
++bool czytaj(const Bufor& b, const std::function<void(const Pole&)>& f) { return czytaj(b.data(), b.size(), f); }
++
++Bufor post(const std::string& url, const Bufor& tresc, const std::string& clientToken) {
++  bell::HTTPClient::Headers h = {{"Accept", "application/x-protobuf"},
++                                 {"Content-Type", "application/x-protobuf"},
++                                 {"User-Agent", USER_AGENT}};
++  if (!clientToken.empty()) h.push_back({"Client-Token", clientToken});
++  auto odp = bell::HTTPClient::post(url, h, tresc);
++  return odp->bytes();
+ }
+ 
+-void AccessKeyFetcher::updateAccessKey() {
+-  if (keyPending) {
+-    // Already pending refresh request
+-    return;
++// ── hashcash (go-librespot login5/hashcash.go) ───────────────────────────────────────────────────
++bool zeraNaKoncu(const Bufor& h, int dlugosc) {
++  int zera = 0;
++  for (int i = (int)h.size() - 1; i >= 0; i--) {
++    uint8_t c = h[i];
++    if (c == 0) {
++      zera += 8;
++    } else {
++      while (!(c & 1)) {
++        zera++;
++        c >>= 1;
++      }
++      break;
++    }
++    if (zera >= dlugosc) break;
+   }
++  return zera >= dlugosc;
++}
+ 
+-  keyPending = true;
+-
+-  // Prepare a protobuf login request
+-  static LoginRequest loginRequest = LoginRequest_init_zero;
+-  static LoginResponse loginResponse = LoginResponse_init_zero;
+-
+-  // Assign necessary request fields
+-  loginRequest.client_info.client_id.funcs.encode = &bell::nanopb::encodeString;
+-  loginRequest.client_info.client_id.arg = &CLIENT_ID;
+-
+-  loginRequest.client_info.device_id.funcs.encode = &bell::nanopb::encodeString;
+-  loginRequest.client_info.device_id.arg = &ctx->config.deviceId;
+-
+-  loginRequest.login_method.stored_credential.username.funcs.encode =
+-      &bell::nanopb::encodeString;
+-  loginRequest.login_method.stored_credential.username.arg =
+-      &ctx->config.username;
+-
+-  // Set login method to stored credential
+-  loginRequest.which_login_method = LoginRequest_stored_credential_tag;
+-  loginRequest.login_method.stored_credential.data.funcs.encode =
+-      &bell::nanopb::encodeVector;
+-  loginRequest.login_method.stored_credential.data.arg = &ctx->config.authData;
+-
+-  // Max retry of 3, can receive different hash cat types
+-  int retryCount = 3;
+-  bool success = false;
++void zwieksz(uint8_t* t, int i) {
++  for (; i >= 0; i--)
++    if (++t[i] != 0) return;
++}
+ 
+-  do {
+-    auto encodedRequest = pbEncode(LoginRequest_fields, &loginRequest);
+-    CSPOT_LOG(info, "Access token expired, fetching new one... %d",
+-              encodedRequest.size());
++Bufor hashcash(const Bufor& kontekst, const Bufor& prefiks, int dlugosc, int64_t& czasUs) {
++  Crypto c;
++  c.sha1Init();
++  c.sha1Update(kontekst);
++  Bufor suma = c.sha1FinalBytes();
++  Bufor sufiks(16, 0);
++  memcpy(sufiks.data(), suma.data() + 12, 8);
++  auto start = std::chrono::steady_clock::now();
++  for (uint32_t proba = 0; proba < 50000000; proba++) {
++    Bufor wej = prefiks;
++    wej.insert(wej.end(), sufiks.begin(), sufiks.end());
++    c.sha1Init();
++    c.sha1Update(wej);
++    if (zeraNaKoncu(c.sha1FinalBytes(), dlugosc)) break;
++    zwieksz(sufiks.data(), 7);
++    zwieksz(sufiks.data() + 8, 7);
++  }
++  czasUs = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
++  return sufiks;
++}
++}  // namespace
+ 
+-    // Perform a login5 request, containing the encoded protobuf data
+-    auto response = bell::HTTPClient::post(
+-        "https://login5.spotify.com/v3/login",
+-        {{"Content-Type", "application/x-protobuf"}}, encodedRequest);
++// ── AccessKeyFetcher ─────────────────────────────────────────────────────────────────────────────
++AccessKeyFetcher::AccessKeyFetcher(std::shared_ptr<cspot::Context> ctx) : ctx(ctx) { biezacy = this; }
++AccessKeyFetcher::~AccessKeyFetcher() {
++  if (biezacy == this) biezacy = nullptr;
++}
+ 
+-    auto responseBytes = response->bytes();
++bool AccessKeyFetcher::isExpired() {
++  if (accessKey.empty()) return true;
++  return ctx->timeProvider->getSyncedTimestamp() > expiresAt;
++}
+ 
+-    // Deserialize the response
+-    pbDecode(loginResponse, LoginResponse_fields, responseBytes);
++std::string AccessKeyFetcher::getAccessKey() {
++  if (!isExpired()) return accessKey;
++  updateAccessKey();
++  return accessKey;
++}
+ 
+-    if (loginResponse.which_response == LoginResponse_ok_tag) {
+-      // Successfully received an auth token
+-      CSPOT_LOG(info, "Access token sucessfully fetched");
+-      success = true;
++// po nieudanych próbach przerwa – pętla kolejki pyta o token kilka razy na sekundę
++static std::chrono::steady_clock::time_point tokenNieWczesniej{};
++static int tokenPorazki = 0;
++
++std::string AccessKeyFetcher::pobierzClientToken() {
++  // ClientTokenRequest{request_type=1, client_data=ClientDataRequest{client_version, client_id,
++  //   connectivity_sdk_data=ConnectivitySdkData{platform_specific_data={desktop_linux={}}, device_id}}}
++  Bufor platforma, sdk, dane, zad;
++  bajty(platforma, 5, Bufor());
++  bajty(sdk, 1, platforma);
++  tekst(sdk, 2, ctx->config.deviceId);
++  tekst(dane, 1, CLIENT_VERSION);
++  tekst(dane, 2, CLIENT_ID);
++  bajty(dane, 3, sdk);
++  liczba(zad, 1, 1);
++  bajty(zad, 2, dane);
++
++  Bufor odp = post("https://clienttoken.spotify.com/v1/clienttoken", zad, "");
++  int rodzaj = 0;
++  std::string token;
++  czytaj(odp, [&](const Pole& p) {
++    if (p.nr == 1 && p.typ == 0) rodzaj = (int)p.v;
++    if (p.nr == 2 && p.typ == 2)
++      czytaj(p.d, p.n, [&](const Pole& q) {
++        if (q.nr == 1 && q.typ == 2) token = q.s();
++      });
++  });
++  if (token.empty())
++    CSPOT_LOG(error, "Client token: brak (%u B, rodzaj %d)", (unsigned)odp.size(), rodzaj);
++  else
++    CSPOT_LOG(info, "Client token pobrany");
++  return token;
++}
+ 
+-      accessKey = std::string(loginResponse.response.ok.access_token);
++// jedno logowanie login5 danymi (uzytkownik, dane); wynik: 0 = ok, >0 = LoginError, -1 = brak odpowiedzi
++int AccessKeyFetcher::login5(const std::string& uzytkownik, const Bufor& daneLogowania) {
++  Bufor kontekst, rozwiazania;
++  for (int runda = 0; runda < 2; runda++) {
++    Bufor info, cred, zad;
++    tekst(info, 1, CLIENT_ID);
++    tekst(info, 2, ctx->config.deviceId);
++    bajty(zad, 1, info);
++    if (!kontekst.empty()) {
++      bajty(zad, 2, kontekst);
++      bajty(zad, 3, rozwiazania);
++    }
++    tekst(cred, 1, uzytkownik);
++    bajty(cred, 2, daneLogowania);
++    bajty(zad, 100, cred);
++
++    Bufor odp = post("https://login5.spotify.com/v3/login", zad, clientToken);
++    Bufor ok, wyzwania, nowyKontekst;
++    int blad = -1;
++    bool jestBlad = false;
++    bool poprawne = czytaj(odp, [&](const Pole& p) {
++      if (p.nr == 1 && p.typ == 2) ok = p.b();
++      if (p.nr == 2 && p.typ == 0) {
++        blad = (int)p.v;
++        jestBlad = true;
++      }
++      if (p.nr == 3 && p.typ == 2) wyzwania = p.b();
++      if (p.nr == 5 && p.typ == 2) nowyKontekst = p.b();
++    });
++    if (!poprawne || odp.empty()) {
++      CSPOT_LOG(error, "login5: nieczytelna odpowiedź (%u B)", (unsigned)odp.size());
++      return -1;
++    }
+ 
+-      // Expire in ~30 minutes
+-      int expiresIn = 3600 / 2;
++    if (!ok.empty()) {
++      std::string token, nazwa;
++      Bufor zapisane;
++      int64_t wygasa = 3600;
++      czytaj(ok, [&](const Pole& p) {
++        if (p.nr == 1 && p.typ == 2) nazwa = p.s();
++        if (p.nr == 2 && p.typ == 2) token = p.s();
++        if (p.nr == 3 && p.typ == 2) zapisane = p.b();
++        if (p.nr == 4 && p.typ == 0) wygasa = (int64_t)p.v;
++      });
++      if (token.empty()) return -1;
++      accessKey = token;
++      expiresAt = ctx->timeProvider->getSyncedTimestamp() + (wygasa - 10) * 1000;   // 10 s zapasu jak librespot
++      if (!zapisane.empty()) {
++        // następne odnowienie danymi z login5 (go-librespot: AccessToken())
++        login5Uzytkownik = nazwa.empty() ? uzytkownik : nazwa;
++        login5Dane = zapisane;
++      }
++      CSPOT_LOG(info, "Access token sucessfully fetched (ważny %d s)", (int)wygasa);
++      return 0;
++    }
+ 
+-      if (loginResponse.response.ok.has_access_token_expires_in) {
+-        int expiresIn = loginResponse.response.ok.access_token_expires_in / 2;
++    if (!wyzwania.empty() && runda == 0) {
++      // Challenges{repeated Challenge{hashcash{prefix=1, length=2}}} -> ChallengeSolutions
++      kontekst = nowyKontekst;
++      rozwiazania.clear();
++      bool tylkoHashcash = true;
++      czytaj(wyzwania, [&](const Pole& w) {
++        if (w.nr != 1 || w.typ != 2) return;
++        czytaj(w.d, w.n, [&](const Pole& c) {
++          if (c.nr == 1 && c.typ == 2) {
++            Bufor prefiks;
++            int dlugosc = 0;
++            czytaj(c.d, c.n, [&](const Pole& h) {
++              if (h.nr == 1 && h.typ == 2) prefiks = h.b();
++              if (h.nr == 2 && h.typ == 0) dlugosc = (int)h.v;
++            });
++            int64_t us = 0;
++            Bufor sufiks = hashcash(kontekst, prefiks, dlugosc, us);
++            Bufor czas, rozw, jedno;
++            liczba(czas, 1, (uint64_t)(us / 1000000));
++            liczba(czas, 2, (uint64_t)((us % 1000000) * 1000));
++            bajty(rozw, 1, sufiks);
++            bajty(rozw, 2, czas);
++            bajty(jedno, 1, rozw);
++            bajty(rozwiazania, 1, jedno);
++            CSPOT_LOG(info, "login5: hashcash (%d bitów) w %lld ms", dlugosc, (long long)(us / 1000));
++          } else {
++            tylkoHashcash = false;
++          }
++        });
++      });
++      if (!tylkoHashcash || rozwiazania.empty() || kontekst.empty()) {
++        CSPOT_LOG(error, "login5: nieobsługiwane wyzwanie");
++        return -1;
+       }
++      continue;
++    }
+ 
+-      this->expiresAt =
+-          ctx->timeProvider->getSyncedTimestamp() + (expiresIn * 1000);
+-    } else {
+-      CSPOT_LOG(error, "Failed to fetch access token");
++    CSPOT_LOG(error, "login5: błąd %d", jestBlad ? blad : -1);
++    return jestBlad ? (blad == 0 ? 100 : blad) : -1;
++  }
++  return -1;
++}
++
++void AccessKeyFetcher::updateAccessKey() {
++  if (keyPending) return;
++  if (std::chrono::steady_clock::now() < tokenNieWczesniej) return;
++  keyPending = true;
++  CSPOT_LOG(info, "Access token expired, fetching new one...");
++
++  if (clientToken.empty()) clientToken = pobierzClientToken();
++
++  int wynik;
++  if (!login5Dane.empty()) {
++    // odnowienie: dane z poprzedniej odpowiedzi login5 (jak go-librespot)
++    ostatnieZrodlo = 2;
++    wynik = login5(login5Uzytkownik, login5Dane);
++    if (wynik == 1) {
++      // INVALID_CREDENTIALS dla danych z login5 – jeszcze raz danymi z bieżącej sesji AP
++      CSPOT_LOG(error, "login5: dane z login5 odrzucone, próba danymi z sesji AP");
++      login5Dane.clear();
++      ostatnieZrodlo = 1;
++      wynik = login5(ctx->config.username, ctx->config.authData);
+     }
++  } else {
++    // pierwsze logowanie: dane z APWelcome (reusable_auth_credentials) i nazwa kanoniczna
++    ostatnieZrodlo = 1;
++    CSPOT_LOG(info, "login5: nazwa AP '%s', z telefonu/NVS '%s', dane %u B, typ telefon %d, typ AP %d",
++              ctx->config.username.c_str(), nazwaLogowania.c_str(), (unsigned)ctx->config.authData.size(),
++              typDanychTelefonu, typDanychAp);
++    ostatniaNazwa = ctx->config.username;
++    wynik = login5(ctx->config.username, ctx->config.authData);
++    if (wynik == 1 && !nazwaLogowania.empty() && nazwaLogowania != ctx->config.username) {
++      CSPOT_LOG(error, "login5: odrzucone z nazwą kanoniczną, próba z nazwą z telefonu");
++      ostatniaNazwa = nazwaLogowania;
++      wynik = login5(nazwaLogowania, ctx->config.authData);
++    }
++  }
++  ostatniWynik = wynik;
++  (wynik == 0 ? odnowieniaOk : odnowieniaBlad)++;
++  if (wynik == -1 && !clientToken.empty()) clientToken.clear();   // następnym razem nowy Client-Token
++
++  if (wynik == 0) {
++    tokenPorazki = 0;
++  } else {
++    if (wynik == 1) daneLogowaniaOdrzucone = true;   // sesja AP też odrzucona – main.cpp łączy od nowa
++    tokenPorazki++;
++    int przerwa = tokenPorazki < 3 ? 5 : tokenPorazki < 6 ? 30 : 120;
++    tokenNieWczesniej = std::chrono::steady_clock::now() + std::chrono::seconds(przerwa);
++    CSPOT_LOG(error, "Access token: next attempt in %d s", przerwa);
++  }
++  keyPending = false;
++}
++
++// ── diagnostyka ──────────────────────────────────────────────────────────────────────────────────
++void AccessKeyFetcher::wymus() {
++  tokenNieWczesniej = {};
++  updateAccessKey();
++}
+ 
+-    // Free up allocated memory for response
+-    pb_release(LoginResponse_fields, &loginResponse);
++std::string cspot::stanTokenu() {
++  auto* f = biezacy;
++  long long zostalo = -1;
++  bool jest = false, daneLogin5 = false;
++  if (f) {
++    jest = !f->accessKey.empty();
++    daneLogin5 = !f->login5Dane.empty();
++    if (jest) zostalo = (f->expiresAt - f->ctx->timeProvider->getSyncedTimestamp()) / 1000;
++  }
++  char b[640];
++  snprintf(b, sizeof b,
++           "{\"sesja\":%s,\"token\":%s,\"wazny_s\":%lld,\"dane_login5\":%s,\"client_token\":%s,"
++           "\"zrodlo\":\"%s\",\"wynik\":%d,\"ok\":%d,\"bledy\":%d,\"w_toku\":%s,"
++           "\"nazwa_ap\":\"%s\",\"nazwa_telefon\":\"%s\",\"nazwa_login5\":\"%s\",\"dane_ap_B\":%u,"
++           "\"typ_telefon\":%d,\"typ_ap\":%d}",
++           f ? "true" : "false", jest ? "true" : "false", zostalo, daneLogin5 ? "true" : "false",
++           (f && !f->clientToken.empty()) ? "true" : "false",
++           ostatnieZrodlo == 2 ? "login5" : ostatnieZrodlo == 1 ? "ap" : "-", ostatniWynik.load(),
++           odnowieniaOk.load(), odnowieniaBlad.load(), wymuszaniePending ? "true" : "false",
++           f ? f->ctx->config.username.c_str() : "", nazwaLogowania.c_str(), ostatniaNazwa.c_str(),
++           f ? (unsigned)f->ctx->config.authData.size() : 0u, typDanychTelefonu, typDanychAp);
++  return b;
++}
+ 
+-    retryCount--;
+-  } while (retryCount >= 0 && !success);
++bool cspot::wymusOdnowienieTokenu() {
++  if (!biezacy || wymuszaniePending.exchange(true)) return false;
++  return true;   // wykona wątek cspot (obsluzWymuszenieTokenu) – HTTPS potrzebuje jego dużego stosu
++}
+ 
+-  keyPending = false;
++void cspot::obsluzWymuszenieTokenu() {
++  if (!wymuszaniePending) return;
++  if (biezacy) biezacy->wymus();
++  wymuszaniePending = false;
+ }

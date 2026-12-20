@@ -25,6 +25,7 @@
 #include "RfidPn5180.h"
 #include "RotaryEncoder.h"
 #include "SdCard.h"
+#include "SpotifyConnect.h"
 #include "System.h"
 #include "Wlan.h"
 #include "freertos/ringbuf.h"
@@ -1601,6 +1602,15 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		mqttObj["maxServerLength"].set(mqttServerLength - 1);
 		mqttObj["maxBaseTopicLength"].set(mqttBaseTopicLength - 1);
 		mqttObj["maxDeviceIdLength"].set(mqttDeviceIdLength - 1);
+	}
+#endif
+// Spotify Connect: lets the web interface offer Spotify cards (album search runs on the cspot server)
+#ifdef SPOTIFY_ENABLE
+	if ((section == "") || (section == "spotify")) {
+		JsonObject spotifyObj = obj["spotify"].to<JsonObject>();
+		spotifyObj["available"] = true;
+		spotifyObj["active"] = (System_GetOperationMode() == OPMODE_SPOTIFY);
+		spotifyObj["port"] = SpotifyConnect::HTTP_PORT;
 	}
 #endif
 // Bluetooth

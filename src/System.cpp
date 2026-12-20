@@ -58,6 +58,21 @@ void System_Init_Rfid_Prefs(void) {
 	}
 }
 
+// Spotify mode is never written to NVS. It survives only a software restart, via RTC memory that keeps
+// its content across esp_restart() but not across power-off or deep sleep.
+static constexpr uint32_t SpotifyModeMagic = 0x5370F11Eu;
+static constexpr uint32_t ModeSwitchGuardMagic = 0x6D0DE5A1u;
+static constexpr uint32_t ModeSwitchGuardMs = 15000u;
+RTC_NOINIT_ATTR static uint32_t System_SpotifyModeRequest;
+RTC_NOINIT_ATTR static uint32_t System_ModeSwitchGuardRequest;
+static bool System_ModeSwitchGuard = false;
+// Spotify card in normal mode: the album/playlist to start after the restart into Spotify mode
+static constexpr uint32_t SpotifyCardMagic = 0x5A1B0C4Du;
+static constexpr size_t SpotifyCardSize = 48; // "spotify:playlist:" + 22 chars + terminator = 40
+RTC_NOINIT_ATTR static uint32_t System_SpotifyCardRequest;
+[[maybe_unused]] RTC_NOINIT_ATTR static char System_SpotifyCardRtc[SpotifyCardSize]; // used in Spotify builds only
+static char System_SpotifyStartCard[SpotifyCardSize] = "";
+
 void System_Init(void) {
 	srand(esp_random());
 
@@ -76,6 +91,53 @@ void System_Init(void) {
 	}
 
 	System_OperationMode = gPrefsSettings.getUChar("operationMode", OPMODE_NORMAL);
+
+	const bool softwareReset = (esp_reset_reason() == ESP_RST_SW);
+#ifdef SPOTIFY_ENABLE
+	if (softwareReset && System_SpotifyModeRequest == SpotifyModeMagic && System_OperationMode == OPMODE_NORMAL) {
+		System_OperationMode = OPMODE_SPOTIFY;
+		Log_Println("Operation mode: Spotify Connect", LOGLEVEL_NOTICE);
+		if (System_SpotifyCardRequest == SpotifyCardMagic && memchr(System_SpotifyCardRtc, '\0', SpotifyCardSize)) {
+			strncpy(System_SpotifyStartCard, System_SpotifyCardRtc, SpotifyCardSize - 1);
+			System_SpotifyStartCard[SpotifyCardSize - 1] = '\0';
+		}
+	}
+#endif
+	System_ModeSwitchGuard = softwareReset && (System_ModeSwitchGuardRequest == ModeSwitchGuardMagic);
+	System_SpotifyModeRequest = 0;
+	System_ModeSwitchGuardRequest = 0;
+	System_SpotifyCardRequest = 0;
+}
+
+void System_RestartKeepingSpotifyMode(void) {
+	System_SpotifyModeRequest = SpotifyModeMagic;
+	esp_restart();
+}
+
+bool System_RestartIntoSpotifyWithCard(const char *cardUri) {
+#ifdef SPOTIFY_ENABLE
+	if (!cardUri || strlen(cardUri) >= SpotifyCardSize || System_OperationMode != OPMODE_NORMAL || System_GetOperationModeFromNvs() != OPMODE_NORMAL) {
+		return false;
+	}
+	strncpy(System_SpotifyCardRtc, cardUri, SpotifyCardSize - 1);
+	System_SpotifyCardRtc[SpotifyCardSize - 1] = '\0';
+	System_SpotifyCardRequest = SpotifyCardMagic;
+	System_SpotifyModeRequest = SpotifyModeMagic;
+	System_ModeSwitchGuardRequest = ModeSwitchGuardMagic;
+	Log_Println(restartAfterOperationModeChange, LOGLEVEL_INFO);
+	ESP.restart();
+	return true;
+#else
+	return false;
+#endif
+}
+
+const char *System_GetSpotifyStartCard(void) {
+	return System_SpotifyStartCard;
+}
+
+bool System_IsModeSwitchCardGuardActive(void) {
+	return System_ModeSwitchGuard && millis() < ModeSwitchGuardMs;
 }
 
 void System_Cyclic(void) {
@@ -200,6 +262,22 @@ void System_IndicateOk(void) {
 
 // Writes to NVS, if bluetooth or "normal" mode is desired
 void System_SetOperationMode(uint8_t opMode) {
+	// Spotify mode lives in RTC memory only (see System_Init), NVS keeps "normal"
+	if (opMode == OPMODE_SPOTIFY || System_OperationMode == OPMODE_SPOTIFY) {
+		if (opMode == System_OperationMode) {
+			return;
+		}
+		if (opMode == OPMODE_SPOTIFY && System_GetOperationModeFromNvs() != OPMODE_NORMAL) {
+			return; // only from normal mode
+		}
+		System_SpotifyModeRequest = (opMode == OPMODE_SPOTIFY) ? SpotifyModeMagic : 0;
+		System_ModeSwitchGuardRequest = ModeSwitchGuardMagic;
+		if (opMode != OPMODE_SPOTIFY && opMode != OPMODE_NORMAL) {
+			gPrefsSettings.putUChar("operationMode", opMode);
+		}
+		Log_Println(restartAfterOperationModeChange, LOGLEVEL_INFO);
+		ESP.restart();
+	}
 	uint8_t currentOperationMode = gPrefsSettings.getUChar("operationMode", OPMODE_NORMAL);
 	if (currentOperationMode != opMode) {
 		if (gPrefsSettings.putUChar("operationMode", opMode)) {

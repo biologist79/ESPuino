@@ -18,6 +18,7 @@
 #include "Rfid.h"
 #include "RotaryEncoder.h"
 #include "SdCard.h"
+#include "Spotify.h"
 #include "System.h"
 #include "VolumeCurveLut.h"
 #include "Web.h"
@@ -1576,6 +1577,8 @@ void AudioPlayer_SetVolume(const int32_t _newVolume) {
 		audio->setVolume(_volume);
 		if (System_GetOperationMode() == OPMODE_BLUETOOTH_SOURCE) {
 			Bluetooth_SetVolume(_volume);
+		} else if (System_GetOperationMode() == OPMODE_SPOTIFY) {
+			Spotify_ApplyVolume(_volume);
 		}
 		Web_SendWebsocketData(0, WebsocketCodeType::Volume);
 #ifdef MQTT_ENABLE

@@ -11,6 +11,7 @@
 #include "Mqtt.h"
 #include "Port.h"
 #include "Queues.h"
+#include "Spotify.h"
 #include "System.h"
 #include "Wlan.h"
 
@@ -405,6 +406,16 @@ CRGB::HTMLColorCode Led_GetIdleColor() {
 	return idleColor;
 }
 
+// Position in the track for the progress animation: in Spotify mode from the Spotify player (the SD/stream
+// player resets gPlayProperties.currentRelPos there), otherwise from the audio player
+static double Led_TrackRelPos() {
+	double percent;
+	if (Spotify_GetTrackProgress(percent)) {
+		return percent;
+	}
+	return gPlayProperties.currentRelPos;
+}
+
 void Led_DrawIdleDots(CRGBSet &leds, uint8_t offset, CRGB::HTMLColorCode color) {
 	const uint8_t Led_IdleDotDistance = gLedSettings.numIndicatorLeds / gLedSettings.numIdleDots;
 	for (uint8_t i = 0; i < gLedSettings.numIdleDots; i++) {
@@ -498,6 +509,8 @@ static void Led_Task(void *parameter) {
 			nextAnimation = LedAnimationType::Rewind;
 		} else if (LED_INDICATOR_IS_SET(LedIndicatorType::PlaylistProgress)) {
 			nextAnimation = LedAnimationType::Playlist;
+		} else if (double spotifyPos; Spotify_GetTrackProgress(spotifyPos)) { // Spotify mode with a track: like a local file
+			nextAnimation = Spotify_IsPlaying() ? LedAnimationType::Progress : LedAnimationType::Pause;
 		} else if (gPlayProperties.currentSpeechActive) {
 			nextAnimation = LedAnimationType::Speech;
 		} else if (gPlayProperties.playlistFinished) {
@@ -968,6 +981,12 @@ AnimationReturnType Animation_Idle(const bool startNewAnimation, CRGBSet &leds) 
 		CRGB::HTMLColorCode idleColor = Led_GetIdleColor();
 		leds = CRGB::Black;
 		Led_DrawIdleDots(leds, ledIndex, idleColor);
+		if (OPMODE_SPOTIFY == System_GetOperationMode()) {
+			// Spotify mode without a track: the first two LEDs steady green on top of the usual idle animation
+			for (uint8_t led = 0; led < 2 && led < leds.size(); led++) {
+				leds[Led_Address(led)] = CRGB::Green;
+			}
+		}
 		if (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode()) {
 			// animate a bit faster in BT-Source to distinguish between the bluetooth modes
 			animationDelay = 30 * 10;
@@ -1074,8 +1093,9 @@ AnimationReturnType Animation_Progress(const bool startNewAnimation, CRGBSet &le
 	const bool previewActive = AudioPlayer_IsSeekPreviewActive();
 	const uint8_t previewTarget = AudioPlayer_GetSeekPreviewTargetPercent();
 
-	if (gPlayProperties.currentRelPos != lastPos || previewActive != lastPreviewActive || (previewActive && (previewTarget != lastPreviewTarget)) || startNewAnimation) {
-		lastPos = gPlayProperties.currentRelPos;
+	const double relPos = Led_TrackRelPos();
+	if (relPos != lastPos || previewActive != lastPreviewActive || (previewActive && (previewTarget != lastPreviewTarget)) || startNewAnimation) {
+		lastPos = relPos;
 		lastPreviewActive = previewActive;
 		lastPreviewTarget = previewTarget;
 		leds = CRGB::Black;
@@ -1085,10 +1105,10 @@ AnimationReturnType Animation_Progress(const bool startNewAnimation, CRGBSet &le
 				// unambiguous "preview active" signal, at the cost of not showing the target itself.
 				leds[0] = CRGB::Blue;
 			} else {
-				leds[0].setHue((uint8_t) (85 - ((double) 90 / 100) * gPlayProperties.currentRelPos));
+				leds[0].setHue((uint8_t) (85 - ((double) 90 / 100) * relPos));
 			}
 		} else {
-			const uint32_t ledValue = std::clamp<uint32_t>(map(gPlayProperties.currentRelPos, 0, 98, 0, leds.size() * gLedSettings.dimmableStates), 0, leds.size() * gLedSettings.dimmableStates);
+			const uint32_t ledValue = std::clamp<uint32_t>(map(relPos, 0, 98, 0, leds.size() * gLedSettings.dimmableStates), 0, leds.size() * gLedSettings.dimmableStates);
 			const uint8_t fullLeds = ledValue / gLedSettings.dimmableStates;
 			const uint8_t lastLed = ledValue % gLedSettings.dimmableStates;
 			for (uint8_t led = 0; led < fullLeds; led++) {

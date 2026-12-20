@@ -1,0 +1,276 @@
+diff --git a/cspot/include/TrackQueue.h b/cspot/include/TrackQueue.h
+index 8e2f0c3..7fa8dbc 100644
+--- a/cspot/include/TrackQueue.h
++++ b/cspot/include/TrackQueue.h
+@@ -5,6 +5,7 @@
+ #include <deque>
+ #include <functional>
+ #include <mutex>
++#include <string_view>
+ 
+ #include "BellTask.h"
+ #include "PlaybackState.h"
+@@ -30,6 +31,10 @@ struct TrackInfo {
+   void loadPbEpisode(Episode* pbEpisode, const std::vector<uint8_t>& gid);
+ };
+ 
++// Kod ostatniej odmowy klucza audio (0 = ostatni klucz wydany): 2 = ukryty limit zapytań Spotify
++// (pomaga odczekanie), 1 = stała odmowa dla konta. Do diagnostyki w aplikacji.
++extern std::atomic<int> ostatniKodKlucza;
++
+ class QueuedTrack {
+  public:
+   QueuedTrack(TrackReference& ref, std::shared_ptr<cspot::Context> ctx,
+@@ -55,6 +60,7 @@ class QueuedTrack {
+   uint32_t requestedPosition;
+   std::string identifier;
+   bool loading = false;
++  std::atomic<bool> abandonned = false;   // nie dało się załadować i pominięty (cspot PR #179, c8f15e7)
+ 
+   // Will return nullptr if the track is not ready
+   std::shared_ptr<cspot::CDNAudioFile> getAudioFile();
+@@ -77,7 +83,14 @@ class QueuedTrack {
+  private:
+   std::shared_ptr<cspot::Context> ctx;
+ 
++  // odróżnia ten wpis kolejki od innego wpisu z tym samym plikiem (ten sam utwór dwa razy, PREV)
++  uint32_t instanceSeq;
++
+   uint64_t pendingMercuryRequest = 0;
++  int probyKlucza = 0;   // ponowienia po odmowie z kodem 2 (limit zapytań)
++ public:
++  std::atomic<bool> wygasl{false};   // expire(): kolejka podmieniona (nowe polecenie Load z telefonu)
++ private:
+   uint32_t pendingAudioKeyRequest = 0;
+ 
+   std::vector<uint8_t> trackId, fileId, audioKey;
+@@ -92,6 +105,9 @@ class TrackQueue : public bell::Task {
+ 
+   enum class SkipDirection { NEXT, PREV };
+ 
++  // wynik powiadomienia „utwór zaczął grać”
++  enum class Reached { IGNORED, CONSUMED_PENDING, ADVANCED };
++
+   std::shared_ptr<bell::WrappedSemaphore> playableSemaphore;
+   std::atomic<bool> notifyPending = false;
+ 
+@@ -103,6 +119,12 @@ class TrackQueue : public bell::Task {
+   bool skipTrack(SkipDirection dir, bool expectNotify = true);
+   bool updateTracks(uint32_t requestedPosition = 0, bool initial = false);
+   TrackInfo getTrackInfo(std::string_view identifier);
++  /* Atomowe sprawdzenie powiadomienia „utwór zaczął grać” względem kolejki i przesunięcie jej, gdy trzeba
++   * (cspot PR #179, cf35da4 + c8f15e7): Load/Replace z wątku Mercury może przebudować kolejkę w każdej
++   * chwili, a decyzja na nieaktualnym stanie przesuwała kolejkę o jeden za wcześnie – wtedy przestawały
++   * przychodzić nazwy utworów aż do restartu. Pusty identyfikator: stare zachowanie. */
++  Reached notifyTrackReached(std::string_view identifier, std::shared_ptr<QueuedTrack>& current);
++
+   std::shared_ptr<QueuedTrack> consumeTrack(
+       std::shared_ptr<QueuedTrack> prevSong, int& offset);
+ 
+@@ -130,5 +152,6 @@ class TrackQueue : public bell::Task {
+ 
+   void processTrack(std::shared_ptr<QueuedTrack> track);
+   bool queueNextTrack(int offset = 0, uint32_t positionMs = 0);
++  bool skipTrackUnlocked(SkipDirection dir, bool expectNotify);
+ };
+ }  // namespace cspot
+diff --git a/cspot/src/TrackPlayer.cpp b/cspot/src/TrackPlayer.cpp
+index c96f2ec..9ce412b 100644
+--- a/cspot/src/TrackPlayer.cpp
++++ b/cspot/src/TrackPlayer.cpp
+@@ -159,10 +159,23 @@ void TrackPlayer::runTask() {
+     inFuture = trackOffset > 0;
+ 
+     if (track->state != QueuedTrack::State::READY) {
+-      track->loadedSemaphore->twait(5000);
+-
++      // czekamy, dopóki utwór się ładuje – przy odmowach klucza (limit) ponowienia trwają do ok. minuty;
++      // przeskok po 5 s prosiłby o kolejne klucze i podtrzymywał limit
++      for (int s = 0; s < 75 && !pendingReset && track->state != QueuedTrack::State::READY &&
++                      track->state != QueuedTrack::State::FAILED;
++           s++)
++        track->loadedSemaphore->twait(1000);
++
++      if (pendingReset || track->wygasl) {
++        // nowe polecenie z telefonu w trakcie ładowania: stary utwór porzucamy bez zgłaszania końca
++        // (eofCallback przeskoczyłby pierwszy utwór nowej kolejki)
++        CSPOT_LOG(info, "Track replaced by new queue, not skipping");
++        track = nullptr;
++        continue;
++      }
+       if (track->state != QueuedTrack::State::READY) {
+         CSPOT_LOG(error, "Track failed to load, skipping it");
++        track->abandonned = true;   // powiadomienia mogą go ominąć (cspot PR #179, c8f15e7)
+         this->eofCallback();
+         continue;
+       }
+diff --git a/cspot/src/TrackQueue.cpp b/cspot/src/TrackQueue.cpp
+index 26ec0a2..4de7b4e 100644
+--- a/cspot/src/TrackQueue.cpp
++++ b/cspot/src/TrackQueue.cpp
+@@ -2,6 +2,8 @@
+ #include <pb_decode.h>
+ 
+ #include <algorithm>
++#include <atomic>
++#include <chrono>
+ #include <functional>
+ #include <memory>
+ #include <mutex>
+@@ -124,6 +126,10 @@ QueuedTrack::QueuedTrack(TrackReference& ref,
+                          std::shared_ptr<cspot::Context> ctx,
+                          uint32_t requestedPosition)
+     : requestedPosition(requestedPosition), ctx(ctx) {
++  // sam identyfikator pliku nie mówi, który wpis kolejki zaczął grać – numer kolejny w identyfikatorze
++  static std::atomic<uint32_t> seq(0);
++  instanceSeq = ++seq;
++
+   this->ref = ref;
+ 
+   loadedSemaphore = std::make_shared<bell::WrappedSemaphore>();
+@@ -237,14 +243,31 @@ void QueuedTrack::stepParseMetadata(Track* pbTrack, Episode* pbEpisode) {
+   }
+ 
+   // Assign track identifier
+-  identifier = bytesToHexString(fileId);
++  identifier = bytesToHexString(fileId) + "#" + std::to_string(instanceSeq);
+ 
+   state = State::KEY_REQUIRED;
+ }
+ 
++std::atomic<int> cspot::ostatniKodKlucza{0};
++
++// Spotify odmawia kluczy (kod 2), gdy prosi się o nie za szybko – ukryty limit; dalsze prośby od razu go
++// podtrzymują. Jak w librespot (#1844): prośby co najmniej 200 ms, po odmowie przerwa 3 s, 5 s, potem 10 s
++// dla całej sesji, a ten sam utwór prosi ponownie zamiast być przeskakiwany (do ok. minuty).
++static std::mutex kluczMutex;
++static std::chrono::steady_clock::time_point kluczNieWczesniej{};
++static int odmowyZRzedu = 0;
++static constexpr int MAKS_PROB_KLUCZA = 8;
++
+ void QueuedTrack::stepLoadAudioFile(
+     std::mutex& trackListMutex,
+     std::shared_ptr<bell::WrappedSemaphore> updateSemaphore) {
++  {
++    std::scoped_lock l(kluczMutex);
++    auto teraz = std::chrono::steady_clock::now();
++    if (teraz < kluczNieWczesniej)
++      return;  // czekamy (odstęp albo przerwa po odmowie); pętla kolejki wróci tu za chwilę
++    kluczNieWczesniej = teraz + std::chrono::milliseconds(200);
++  }
+   // Request audio key
+   this->pendingAudioKeyRequest = ctx->session->requestAudioKey(
+       trackId, fileId,
+@@ -256,12 +279,32 @@ void QueuedTrack::stepLoadAudioFile(
+           CSPOT_LOG(info, "Got audio key");
+           this->audioKey =
+               std::vector<uint8_t>(audioKey.begin() + 4, audioKey.end());
+-
++          {
++            std::scoped_lock l(kluczMutex);
++            odmowyZRzedu = 0;
++          }
++          ostatniKodKlucza = 0;
+           state = State::CDN_REQUIRED;
+         } else {
+-          CSPOT_LOG(error, "Failed to get audio key");
+-          state = State::FAILED;
+-          loadedSemaphore->give();
++          int kod = audioKey.size() >= 6 ? (audioKey[4] << 8 | audioKey[5]) : -1;
++          ostatniKodKlucza = kod;
++          if (kod == 2 && ++probyKlucza <= MAKS_PROB_KLUCZA) {
++            int przerwa;
++            {
++              std::scoped_lock l(kluczMutex);
++              odmowyZRzedu++;
++              przerwa = odmowyZRzedu == 1 ? 3000 : odmowyZRzedu == 2 ? 5000 : 10000;
++              kluczNieWczesniej =
++                  std::chrono::steady_clock::now() + std::chrono::milliseconds(przerwa);
++            }
++            CSPOT_LOG(error, "Audio key refused (code 2, rate limit), retry %d in %d ms",
++                      probyKlucza, przerwa);
++            state = State::KEY_REQUIRED;   // ten sam utwór poprosi ponownie po przerwie
++          } else {
++            CSPOT_LOG(error, "Failed to get audio key (code %d)", kod);
++            state = State::FAILED;
++            loadedSemaphore->give();
++          }
+         }
+         updateSemaphore->give();
+       });
+@@ -313,6 +356,7 @@ void QueuedTrack::stepLoadCDNUrl(const std::string& accessKey) {
+ }
+ 
+ void QueuedTrack::expire() {
++  wygasl = true;   // unieważniony przy podmianie kolejki – to nie błąd ładowania
+   if (state != State::QUEUED) {
+     state = State::FAILED;
+     loadedSemaphore->give();
+@@ -531,9 +575,14 @@ bool TrackQueue::queueNextTrack(int offset, uint32_t positionMs) {
+ }
+ 
+ bool TrackQueue::skipTrack(SkipDirection dir, bool expectNotify) {
+-  bool skipped = true;
+   std::scoped_lock lock(tracksMutex);
+ 
++  return skipTrackUnlocked(dir, expectNotify);
++}
++
++bool TrackQueue::skipTrackUnlocked(SkipDirection dir, bool expectNotify) {
++  bool skipped = true;
++
+   if (dir == SkipDirection::PREV) {
+     uint64_t position =
+         !playbackState->innerFrame.state.has_position_ms
+@@ -580,6 +629,51 @@ bool TrackQueue::skipTrack(SkipDirection dir, bool expectNotify) {
+   return skipped;
+ }
+ 
++TrackQueue::Reached TrackQueue::notifyTrackReached(std::string_view identifier,
++                                                   std::shared_ptr<QueuedTrack>& current) {
++  std::scoped_lock lock(tracksMutex);
++
++  if (currentTracksIndex == -1 || currentTracksIndex >= currentTracks.size() || preloadedTracks.empty()) {
++    return Reached::IGNORED;
++  }
++
++  // Najpierw sprawdzenie całej ścieżki, dopiero potem zmiana kolejki. Odtwarzacz może pominąć wpisy
++  // (nieudane ładowanie), nie przesuwając utworu, który faktycznie słychać.
++  const bool pending = notifyPending;
++  size_t advances = pending ? 0 : 1;
++
++  if (!identifier.empty()) {
++    // start od oczekiwanego wpisu; ominąć wolno tylko porzucone
++    while (advances < preloadedTracks.size() && preloadedTracks[advances]->identifier != identifier &&
++           preloadedTracks[advances]->abandonned) {
++      ++advances;
++    }
++
++    if (advances >= preloadedTracks.size() || advances >= currentTracks.size() - currentTracksIndex ||
++        preloadedTracks[advances]->identifier != identifier) {
++      CSPOT_LOG(info, "unexpected notification for %s while at %s => ignored",
++                std::string(identifier).c_str(), preloadedTracks[0]->identifier.c_str());
++      return Reached::IGNORED;
++    }
++  }
++
++  for (size_t i = 0; i < advances; ++i) {
++    skipTrackUnlocked(SkipDirection::NEXT, false);
++  }
++
++  // pusty identyfikator: stare zachowanie na końcu kolejki
++  if (preloadedTracks.empty()) {
++    return Reached::IGNORED;
++  }
++
++  current = preloadedTracks[0];
++  if (pending) {
++    notifyPending = false;
++    return Reached::CONSUMED_PENDING;
++  }
++  return Reached::ADVANCED;
++}
++
+ bool TrackQueue::hasTracks() {
+   std::scoped_lock lock(tracksMutex);
+ 

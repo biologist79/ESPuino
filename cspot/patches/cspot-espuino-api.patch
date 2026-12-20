@@ -1,0 +1,127 @@
+diff --git a/cspot/include/AccessKeyFetcher.h b/cspot/include/AccessKeyFetcher.h
+index 9e8d8e6..28e374b 100644
+--- a/cspot/include/AccessKeyFetcher.h
++++ b/cspot/include/AccessKeyFetcher.h
+@@ -18,6 +18,9 @@ std::string stanTokenu();
+ extern std::string nazwaLogowania;
+ extern int typDanychTelefonu, typDanychAp;
+ bool wymusOdnowienieTokenu();
++// ESPuino: current login5 access token (refreshed if expired - blocks, needs a large stack) and the
++// client token, for Spotify's web endpoints. False if there is no session or no token yet.
++bool webTokens(std::string& accessToken, std::string& clientToken);
+ void obsluzWymuszenieTokenu();   // wywołuje pętla wątku cspot
+ 
+ class AccessKeyFetcher {
+@@ -47,6 +50,7 @@ class AccessKeyFetcher {
+ 
+  private:
+   friend std::string stanTokenu();
++  friend bool webTokens(std::string& accessToken, std::string& clientToken);
+   std::shared_ptr<cspot::Context> ctx;
+ 
+   std::atomic<bool> keyPending = false;
+diff --git a/cspot/include/SpircHandler.h b/cspot/include/SpircHandler.h
+index 08efc7d..7d915ac 100644
+--- a/cspot/include/SpircHandler.h
++++ b/cspot/include/SpircHandler.h
+@@ -60,6 +60,12 @@ class SpircHandler {
+   void updatePositionMs(uint32_t position);
+   void setRemoteVolume(int volume);
+   void loadTrackFromURI(const std::string& uri);
++
++  // ESPuino: start a context (e.g. an album) from the device itself, as if the Spotify app had sent a
++  // LOAD frame with this track list. Must run on the cspot task (like the Mercury callbacks).
++  void loadContext(const std::string& contextUri, std::vector<TrackReference> tracks);
++  // ESPuino: URI of the context that is currently loaded ("" if none)
++  std::string getContextUri();
+   std::shared_ptr<cspot::TrackQueue> getTrackQueue() { return trackQueue; }
+ 
+   void disconnect();
+diff --git a/cspot/src/AccessKeyFetcher.cpp b/cspot/src/AccessKeyFetcher.cpp
+index f426682..ca62bf1 100644
+--- a/cspot/src/AccessKeyFetcher.cpp
++++ b/cspot/src/AccessKeyFetcher.cpp
+@@ -398,6 +398,18 @@ std::string cspot::stanTokenu() {
+   return b;
+ }
+ 
++bool cspot::webTokens(std::string& accessToken, std::string& clientToken) {
++  auto* f = biezacy;
++  if (!f || f->keyPending) return false;   // another task is refreshing right now: try again later
++  if (f->isExpired()) {
++    f->updateAccessKey();
++    if (f->keyPending) return false;
++  }
++  accessToken = f->accessKey;
++  clientToken = f->clientToken;
++  return !accessToken.empty() && !clientToken.empty();
++}
++
+ bool cspot::wymusOdnowienieTokenu() {
+   if (!biezacy || wymuszaniePending.exchange(true)) return false;
+   return true;   // wykona wątek cspot (obsluzWymuszenieTokenu) – HTTPS potrzebuje jego dużego stosu
+diff --git a/cspot/src/SpircHandler.cpp b/cspot/src/SpircHandler.cpp
+index e908284..300414b 100644
+--- a/cspot/src/SpircHandler.cpp
++++ b/cspot/src/SpircHandler.cpp
+@@ -1,6 +1,8 @@
+ #include "SpircHandler.h"
+ 
+ #include <cstdint>      // for uint8_t
++#include <cstdlib>      // for realloc
++#include <cstring>      // for memcpy
+ #include <memory>       // for shared_ptr, make_unique, unique_ptr
+ #include <type_traits>  // for remove_extent_t
+ #include <utility>      // for move
+@@ -82,6 +84,51 @@ void SpircHandler::subscribeToMercury() {
+ 
+ void SpircHandler::loadTrackFromURI(const std::string& uri) {}
+ 
++void SpircHandler::loadContext(const std::string& contextUri,
++                               std::vector<TrackReference> tracks) {
++  if (tracks.empty()) {
++    CSPOT_LOG(error, "loadContext: no tracks for %s", contextUri.c_str());
++    return;
++  }
++
++  this->trackPlayer->start();
++
++  {
++    std::scoped_lock lock(stanMtx);
++    // fill the remote frame like a LOAD frame from the app (track list, context, first track)
++    playbackState->remoteTracks = std::move(tracks);
++    char* uri = (char*)realloc(playbackState->remoteFrame.state.context_uri,
++                               contextUri.size() + 1);
++    if (uri == nullptr) {
++      return;
++    }
++    memcpy(uri, contextUri.c_str(), contextUri.size() + 1);
++    playbackState->remoteFrame.state.context_uri = uri;
++    playbackState->remoteFrame.state.has_playing_track_index = true;
++    playbackState->remoteFrame.state.playing_track_index = 0;
++    playbackState->remoteFrame.state.has_position_ms = true;
++    playbackState->remoteFrame.state.position_ms = 0;
++
++    // same steps as for kMessageTypeLoad
++    playbackState->setActive(true);
++    playbackState->updatePositionMs(0);
++    playbackState->setPlaybackState(PlaybackState::State::Playing);
++    playbackState->syncWithRemote();
++    trackQueue->updateTracks(0, true);
++  }
++
++  this->notify();
++
++  // Stop the current track, if any
++  trackPlayer->resetState();
++}
++
++std::string SpircHandler::getContextUri() {
++  std::scoped_lock lock(stanMtx);
++  const char* uri = playbackState->innerFrame.state.context_uri;
++  return uri ? std::string(uri) : std::string();
++}
++
+ void SpircHandler::notifyAudioEnded() {
+   {
+     std::scoped_lock lock(stanMtx);

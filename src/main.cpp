@@ -24,6 +24,7 @@
 #include "RfidConfig.h"
 #include "RotaryEncoder.h"
 #include "SdCard.h"
+#include "Spotify.h"
 #include "System.h"
 #include "Web.h"
 #include "Wlan.h"
@@ -97,7 +98,7 @@ void recoverBootCountFromNvs(void) {
 // Get last RFID-tag applied from NVS
 void recoverLastRfidPlayedFromNvs(bool force) {
 	if (recoverLastRfid || force) {
-		if (System_GetOperationMode() == OPMODE_BLUETOOTH_SINK) { // Don't recover if BT-mode is desired
+		if (System_GetOperationMode() == OPMODE_BLUETOOTH_SINK || System_GetOperationMode() == OPMODE_SPOTIFY) { // Don't recover if BT/Spotify mode is desired
 			recoverLastRfid = false;
 			return;
 		}
@@ -183,9 +184,10 @@ void setup() {
 	RotaryEncoder_Init();
 	Bluetooth_Init();
 	Wlan_Init();
+	Spotify_Init();
 	Mqtt_Init();
 
-	if (OPMODE_NORMAL == System_GetOperationMode()) {
+	if (OPMODE_NORMAL == System_GetOperationMode() || OPMODE_SPOTIFY == System_GetOperationMode()) {
 		Wlan_Cyclic();
 	}
 
@@ -229,6 +231,8 @@ void loop() {
 	} else if (OPMODE_BLUETOOTH_SOURCE == System_GetOperationMode()) {
 		// bluetooth headset mode
 		Bluetooth_Cyclic();
+	} else if (OPMODE_SPOTIFY == System_GetOperationMode()) {
+		Spotify_Cyclic();
 	}
 	RotaryEncoder_Cyclic();
 	Ftp_Cyclic();
