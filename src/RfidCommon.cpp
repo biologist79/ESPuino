@@ -12,6 +12,7 @@
 #include "Queues.h"
 #include "Rfid.h"
 #include "RfidConfig.h"
+#include "Spotify.h"
 #include "System.h"
 #include "Web.h"
 
@@ -125,6 +126,12 @@ void Rfid_PreferenceLookupHandler(void) {
 	#ifdef MQTT_ENABLE
 				publishMqtt(topicRfid, gCurrentRfidTagId, false);
 	#endif
+
+				if (_playMode == SPOTIFY_CARD) {
+					// Spotify card: plays in Spotify mode (from normal mode via a restart into it)
+					Spotify_PlayCard(_file);
+					return;
+				}
 
 				// music card in Spotify mode: back to normal mode; the card is read again after the restart and plays
 				if (System_GetOperationMode() == OPMODE_SPOTIFY) {

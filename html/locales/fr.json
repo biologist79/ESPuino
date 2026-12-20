@@ -307,9 +307,49 @@
 					"14": "🎲📁🔀 Toutes les pistes d'un sous-répertoire aléatoire (aléatoire)",
 					"8": "📻 Webradio",
 					"11": "📃 Liste (fichiers de la carte SD et/ou flux web) à partir d'un fichier .m3u local",
-					"18": "🌐 MediaHub (contenu/mode fourni par le serveur média sélectionné)"
+					"18": "🌐 MediaHub (contenu/mode fourni par le serveur média sélectionné)",
+					"19": "🟢 Album, playlist ou titre Spotify (lecture en mode Spotify uniquement)"
 				},
 				"error": "Mode de lecture invalide"
+			},
+			"spotify": {
+				"searchTitle": "Rechercher sur Spotify",
+				"searchPlaceholder": "Album, artiste, playlist ou titre",
+				"searchButton": "Rechercher",
+				"currentButton": "Reprendre l'album ou la playlist en cours de lecture",
+				"hint": "La recherche ne fonctionne que lorsque l'ESPuino est en mode Spotify. Vous pouvez aussi coller un lien d'album, de playlist ou de titre open.spotify.com dans le champ ci-dessus.",
+				"fileurlPlaceholder": "spotify:album:… / spotify:playlist:… / spotify:track:… ou lien open.spotify.com",
+				"searching": "Recherche en cours …",
+				"loading": "Chargement …",
+				"noResults": "Aucun résultat.",
+				"taken": "« {{name}} » sélectionné - enregistrez maintenant la carte.",
+				"invalidUri": "Album, playlist ou titre Spotify non valide. Attendu : spotify:album:…, spotify:playlist:…, spotify:track:… ou un lien open.spotify.com.",
+				"error": {
+					"not-available": "Ce firmware ne prend pas en charge Spotify.",
+					"not-active": "La recherche ne fonctionne qu'en mode Spotify. Posez la carte Spotify (modification 143) et patientez un instant, ou collez un lien open.spotify.com.",
+					"not-reachable": "Le service Spotify de l'ESPuino n'est pas joignable. L'ESPuino est-il en mode Spotify ?",
+					"not-connected": "Pas encore connecté à Spotify. Sélectionnez l'ESPuino dans l'application Spotify et réessayez.",
+					"busy": "Une recherche est déjà en cours. Veuillez patienter.",
+					"timeout": "Spotify n'a pas répondu à temps. Veuillez réessayer.",
+					"no-token": "La connexion Spotify est en cours de renouvellement. Réessayez dans quelques secondes.",
+					"outdated": "Spotify a modifié son interface de recherche, la recherche ne fonctionne plus avec ce firmware. Collez un lien ou utilisez « Reprendre … en cours de lecture ».",
+					"auth": "Spotify a refusé la requête. Réessayez plus tard.",
+					"rate-limited": "Trop de requêtes vers Spotify. Veuillez patienter un peu.",
+					"network": "Pas de connexion à Spotify. Vérifiez la connexion Internet.",
+					"no-memory": "Mémoire insuffisante pour la recherche.",
+					"too-large": "Réponse de Spotify trop volumineuse.",
+					"bad-response": "Réponse inattendue de Spotify.",
+					"empty-query": "Veuillez saisir un terme de recherche.",
+					"not-found": "Introuvable ou vide (les playlists de Spotify comme « Découvertes de la semaine » sont en partie bloquées).",
+					"nothing-playing": "Aucune lecture en cours. Lancez un album ou une playlist sur l'ESPuino depuis l'application Spotify.",
+					"unknown": "Échec de la requête Spotify ({{code}}).",
+					"not-supported": "Ni un album ni une playlist n'est en cours de lecture (p. ex. un podcast ou une radio). Pour un titre seul, utilisez la recherche ou collez un lien.",
+					"bad-kind": "Type de recherche inconnu."
+				},
+				"typeAlbum": "Album",
+				"typePlaylist": "Playlist",
+				"truncated": "La playlist est très longue : seuls les 500 premiers titres seront lus.",
+				"typeTrack": "Titre"
 			},
 			"mediahub": {
 				"serverSelect": {

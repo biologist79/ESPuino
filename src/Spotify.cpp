@@ -3,12 +3,13 @@
 
 #include "Spotify.h"
 
+#include "Log.h"
+#include "System.h"
+
 #ifdef SPOTIFY_ENABLE
 
 	#include "AudioPlayer.h"
-	#include "Log.h"
 	#include "SpotifyConnect.h"
-	#include "System.h"
 	#include "Wlan.h"
 	#include "values.h"
 
@@ -42,6 +43,70 @@ void Spotify_Init(void) {
 	}
 	Spotify_ApplyVolume(AudioPlayer_GetCurrentVolume());
 	Log_Printf(LOGLEVEL_NOTICE, "Spotify mode: '%s' appears in the Spotify app once WiFi is up", Spotify_DeviceName.c_str());
+
+	// entered by a Spotify card: start its album/playlist as soon as the session is ready
+	const char *card = System_GetSpotifyStartCard();
+	if (card[0]) {
+		Log_Printf(LOGLEVEL_NOTICE, "Spotify card: %s", card);
+		SpotifyConnect::playCard(card);
+	}
+}
+
+// "spotify:album:", "spotify:playlist:" or "spotify:track:" + 22 base62 chars, the rest of fileOrUrl
+// (after a space) is just a label
+static bool Spotify_ExtractCardUri(const char *fileOrUrl, char *uri, size_t size) {
+	static const char *const prefixes[] = {"spotify:album:", "spotify:playlist:", "spotify:track:"};
+	constexpr size_t idLen = 22;
+	size_t prefixLen = 0;
+	for (const char *prefix : prefixes) {
+		if (fileOrUrl && strncmp(fileOrUrl, prefix, strlen(prefix)) == 0) {
+			prefixLen = strlen(prefix);
+		}
+	}
+	if (prefixLen == 0 || size <= prefixLen + idLen) {
+		return false;
+	}
+	for (size_t i = 0; i < idLen; i++) {
+		if (!isalnum((unsigned char) fileOrUrl[prefixLen + i])) {
+			return false;
+		}
+	}
+	const char end = fileOrUrl[prefixLen + idLen];
+	if (end != '\0' && end != ' ') {
+		return false;
+	}
+	memcpy(uri, fileOrUrl, prefixLen + idLen);
+	uri[prefixLen + idLen] = '\0';
+	return true;
+}
+
+void Spotify_PlayCard(const char *fileOrUrl) {
+	char uri[48];
+	if (!Spotify_ExtractCardUri(fileOrUrl, uri, sizeof(uri))) {
+		Log_Printf(LOGLEVEL_ERROR, "Spotify card: no valid album/playlist/song in '%s'", fileOrUrl ? fileOrUrl : "");
+		System_IndicateError();
+		return;
+	}
+	switch (System_GetOperationMode()) {
+		case OPMODE_SPOTIFY:
+			// the card that switched into Spotify mode is still on the reader: its album/playlist is already starting
+			if (System_IsModeSwitchCardGuardActive() && strcmp(uri, System_GetSpotifyStartCard()) == 0) {
+				return;
+			}
+			Log_Printf(LOGLEVEL_NOTICE, "Spotify card: %s", uri);
+			SpotifyConnect::playCard(uri);
+			break;
+		case OPMODE_NORMAL:
+			if (!System_RestartIntoSpotifyWithCard(uri)) {
+				Log_Println("Spotify card: cannot switch to Spotify mode", LOGLEVEL_ERROR);
+				System_IndicateError();
+			}
+			break;
+		default:
+			Log_Println("Spotify card: not possible in this operation mode", LOGLEVEL_ERROR);
+			System_IndicateError();
+			break;
+	}
 }
 
 void Spotify_Cyclic(void) {
@@ -88,6 +153,17 @@ bool Spotify_IsPlaying(void) {
 	return Spotify_Started && SpotifyConnect::isPlaying();
 }
 
+bool Spotify_GetTrackProgress(double &percent) {
+	uint32_t positionMs, durationMs;
+	if (!Spotify_Started || !SpotifyConnect::trackProgress(positionMs, durationMs)) {
+		return false;
+	}
+	// in 250 ms steps like the SD player, so the LEDs are not redrawn for every audio chunk
+	positionMs -= positionMs % 250;
+	percent = (double) positionMs * 100.0 / durationMs;
+	return true;
+}
+
 void Spotify_PlayPause(void) {
 	if (Spotify_Started) {
 		SpotifyConnect::playPause();
@@ -127,9 +203,16 @@ void Spotify_Cyclic(void) { }
 bool Spotify_IsPlaying(void) {
 	return false;
 }
+bool Spotify_GetTrackProgress(double &) {
+	return false;
+}
 void Spotify_PlayPause(void) { }
 void Spotify_Next(void) { }
 void Spotify_Previous(void) { }
 void Spotify_ApplyVolume(uint8_t) { }
+void Spotify_PlayCard(const char *) {
+	Log_Println("Spotify card, but this firmware has no Spotify support", LOGLEVEL_ERROR);
+	System_IndicateError();
+}
 
 #endif

@@ -1,6 +1,7 @@
 
 #include "SpotifyPlayer.h"
 
+#include <algorithm>
 #include <deque>
 #include <string>
 #include <string_view>
@@ -15,6 +16,10 @@
 #include "StreamInfo.h"
 #include "TrackPlayer.h"
 #include "TrackQueue.h"
+#include "esp_timer.h"
+
+// 44.1 kHz, 16 bit, stereo
+static constexpr uint64_t PCM_BYTES_PER_SECOND = 44100 * 2 * 2;
 
 // hash of the data in the buffer -> track identifier, so cspot learns which queue entry really
 // started playing (cspot PR #179); the last few entries are enough
@@ -55,13 +60,18 @@ SpotifyPlayer::SpotifyPlayer(std::unique_ptr<AudioSink> sink, std::shared_ptr<cs
 					this->pauseRequested = false;
 					this->fading = false;
 				}
-				CSPOT_LOG(info, "%s", std::get<bool>(event->data) ? "Pause" : "Play");
+				CSPOT_LOG(info, "%s (%lld ms after boot)", std::get<bool>(event->data) ? "Pause" : "Play", (long long) (esp_timer_get_time() / 1000));
 				if (this->listener.playState) {
 					this->listener.playState(!std::get<bool>(event->data));
 				}
 				break;
 			case cspot::SpircHandler::EventType::TRACK_INFO: {
+				// sent when a track reaches the speaker: from here on its position counts
 				auto info = std::get<cspot::TrackInfo>(event->data);
+				this->durationMs = info.duration;
+				this->basePositionMs = this->requestedPositionMs.exchange(0);
+				this->playedBytes = 0;
+				this->reportProgress();
 				CSPOT_LOG(info, "Track: %s - %s (%s)", info.artist.c_str(), info.name.c_str(), info.album.c_str());
 				if (this->listener.track) {
 					this->listener.track(info.artist, info.name);
@@ -69,17 +79,25 @@ SpotifyPlayer::SpotifyPlayer(std::unique_ptr<AudioSink> sink, std::shared_ptr<cs
 				break;
 			}
 			case cspot::SpircHandler::EventType::FLUSH:
+				this->centralAudioBuffer->clearBuffer();
+				break;
 			case cspot::SpircHandler::EventType::SEEK:
 				this->centralAudioBuffer->clearBuffer();
+				this->basePositionMs = (uint32_t) std::max(0, std::get<int>(event->data));
+				this->playedBytes = 0;
+				this->reportProgress();
 				break;
 			case cspot::SpircHandler::EventType::DISC:
 				this->centralAudioBuffer->clearBuffer();
+				this->durationMs = 0;
+				this->reportProgress();
 				CSPOT_LOG(info, "Disconnected from the Spotify app");
 				if (this->listener.disconnected) {
 					this->listener.disconnected();
 				}
 				break;
 			case cspot::SpircHandler::EventType::PLAYBACK_START:
+				this->requestedPositionMs = (uint32_t) std::max(0, std::get<int>(event->data));
 				this->isPaused = true;
 				this->playlistEnd = false;
 				this->centralAudioBuffer->clearBuffer();
@@ -130,6 +148,9 @@ void SpotifyPlayer::runTask() {
 			if (this->playlistEnd) {
 				this->handler->notifyAudioEnded();
 				this->playlistEnd = false;
+				if (this->listener.ended) {
+					this->listener.ended();
+				}
 			}
 			BELL_SLEEP_MS(10);
 			continue;
@@ -151,7 +172,18 @@ void SpotifyPlayer::runTask() {
 			this->dsp->process(chunk->pcmData, chunk->pcmSize, 2, 44100, bell::BitWidth::BW_16);
 		}
 		this->audioSink->feedPCMFrames(chunk->pcmData, chunk->pcmSize);
+		this->playedBytes += chunk->pcmSize;
+		this->reportProgress();
 	}
+}
+
+void SpotifyPlayer::reportProgress() {
+	if (!this->listener.progress) {
+		return;
+	}
+	const uint32_t duration = this->durationMs;
+	const uint64_t position = this->basePositionMs + this->playedBytes * 1000 / PCM_BYTES_PER_SECOND;
+	this->listener.progress((uint32_t) std::min<uint64_t>(position, duration), duration);
 }
 
 void SpotifyPlayer::disconnect() {

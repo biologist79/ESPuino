@@ -307,9 +307,49 @@
 					"14": "🎲📁🔀 All tracks of a random subdirectory (random)",
 					"8": "📻 Webradio",
 					"11": "📃 List (files from SD and/or webstreams) from local .m3u-File",
-					"18": "🌐 MediaHub (content/mode comes from the selected media server)"
+					"18": "🌐 MediaHub (content/mode comes from the selected media server)",
+					"19": "🟢 Spotify album, playlist or song (plays in Spotify mode only)"
 				},
 				"error": "Invalid playmode"
+			},
+			"spotify": {
+				"searchTitle": "Search Spotify",
+				"searchPlaceholder": "Album, artist, playlist or song",
+				"searchButton": "Search",
+				"currentButton": "Use the album or playlist that is playing",
+				"hint": "Searching only works while the ESPuino is in Spotify mode. Alternatively paste an album, playlist or song link from open.spotify.com into the field above.",
+				"fileurlPlaceholder": "spotify:album:… / spotify:playlist:… / spotify:track:… or link from open.spotify.com",
+				"searching": "Searching …",
+				"loading": "Loading …",
+				"noResults": "Nothing found.",
+				"taken": "\"{{name}}\" selected - now save the card.",
+				"invalidUri": "Not a valid Spotify album, playlist or song. Expected spotify:album:…, spotify:playlist:…, spotify:track:… or a link from open.spotify.com.",
+				"error": {
+					"not-available": "This firmware has no Spotify support.",
+					"not-active": "Searching only works in Spotify mode. Put on the Spotify card (modification 143) and wait a moment, or paste a link from open.spotify.com.",
+					"not-reachable": "The ESPuino's Spotify service is not reachable. Is the ESPuino in Spotify mode?",
+					"not-connected": "Not connected to Spotify yet. Select the ESPuino in the Spotify app and try again.",
+					"busy": "A search is already running. Please wait a moment.",
+					"timeout": "Spotify did not answer in time. Please try again.",
+					"no-token": "The Spotify login is being renewed. Please try again in a few seconds.",
+					"outdated": "Spotify changed its search interface, searching no longer works with this firmware. Paste a link or use \"Use the … that is playing\".",
+					"auth": "Spotify rejected the request. Please try again later.",
+					"rate-limited": "Too many requests to Spotify. Please wait a little.",
+					"network": "No connection to Spotify. Check the internet connection.",
+					"no-memory": "Not enough memory for the search.",
+					"too-large": "Spotify's answer is too large.",
+					"bad-response": "Unexpected answer from Spotify.",
+					"empty-query": "Please enter a search term.",
+					"not-found": "Not found or empty (Spotify's own playlists such as \"Discover Weekly\" are partly blocked).",
+					"nothing-playing": "Nothing is playing. Start an album or playlist on the ESPuino from the Spotify app.",
+					"unknown": "Spotify request failed ({{code}}).",
+					"not-supported": "Neither an album nor a playlist is playing (e.g. a podcast or radio). Single songs: use the search or paste a link.",
+					"bad-kind": "Unknown search type."
+				},
+				"typeAlbum": "Album",
+				"typePlaylist": "Playlist",
+				"truncated": "The playlist is very long: only the first 500 tracks will play.",
+				"typeTrack": "Song"
 			},
 			"mediahub": {
 				"serverSelect": {

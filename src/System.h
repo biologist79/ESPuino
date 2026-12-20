@@ -43,6 +43,12 @@ void System_RestartKeepingSpotifyMode(void);
 // True for the first seconds after a switch into/out of Spotify mode: a card still lying on the
 // reader must not toggle the mode straight back
 bool System_IsModeSwitchCardGuardActive(void);
+// Spotify card in normal mode: restart into Spotify mode and start this album/playlist/song there ("spotify:album:<id>",
+// "spotify:playlist:<id>", "spotify:track:<id>").
+// False (and no restart) if that is not possible from the current mode.
+bool System_RestartIntoSpotifyWithCard(const char *cardUri);
+// Album/playlist to start right after a switch into Spotify mode by a Spotify card, "" if none
+const char *System_GetSpotifyStartCard(void);
 void System_esp_print_tasks(void);
 void System_ShowWakeUpReason();
 void System_PauseTasksDuringUpload(bool pause);

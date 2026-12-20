@@ -66,6 +66,12 @@ static constexpr uint32_t ModeSwitchGuardMs = 15000u;
 RTC_NOINIT_ATTR static uint32_t System_SpotifyModeRequest;
 RTC_NOINIT_ATTR static uint32_t System_ModeSwitchGuardRequest;
 static bool System_ModeSwitchGuard = false;
+// Spotify card in normal mode: the album/playlist to start after the restart into Spotify mode
+static constexpr uint32_t SpotifyCardMagic = 0x5A1B0C4Du;
+static constexpr size_t SpotifyCardSize = 48; // "spotify:playlist:" + 22 chars + terminator = 40
+RTC_NOINIT_ATTR static uint32_t System_SpotifyCardRequest;
+[[maybe_unused]] RTC_NOINIT_ATTR static char System_SpotifyCardRtc[SpotifyCardSize]; // used in Spotify builds only
+static char System_SpotifyStartCard[SpotifyCardSize] = "";
 
 void System_Init(void) {
 	srand(esp_random());
@@ -91,16 +97,43 @@ void System_Init(void) {
 	if (softwareReset && System_SpotifyModeRequest == SpotifyModeMagic && System_OperationMode == OPMODE_NORMAL) {
 		System_OperationMode = OPMODE_SPOTIFY;
 		Log_Println("Operation mode: Spotify Connect", LOGLEVEL_NOTICE);
+		if (System_SpotifyCardRequest == SpotifyCardMagic && memchr(System_SpotifyCardRtc, '\0', SpotifyCardSize)) {
+			strncpy(System_SpotifyStartCard, System_SpotifyCardRtc, SpotifyCardSize - 1);
+			System_SpotifyStartCard[SpotifyCardSize - 1] = '\0';
+		}
 	}
 #endif
 	System_ModeSwitchGuard = softwareReset && (System_ModeSwitchGuardRequest == ModeSwitchGuardMagic);
 	System_SpotifyModeRequest = 0;
 	System_ModeSwitchGuardRequest = 0;
+	System_SpotifyCardRequest = 0;
 }
 
 void System_RestartKeepingSpotifyMode(void) {
 	System_SpotifyModeRequest = SpotifyModeMagic;
 	esp_restart();
+}
+
+bool System_RestartIntoSpotifyWithCard(const char *cardUri) {
+#ifdef SPOTIFY_ENABLE
+	if (!cardUri || strlen(cardUri) >= SpotifyCardSize || System_OperationMode != OPMODE_NORMAL || System_GetOperationModeFromNvs() != OPMODE_NORMAL) {
+		return false;
+	}
+	strncpy(System_SpotifyCardRtc, cardUri, SpotifyCardSize - 1);
+	System_SpotifyCardRtc[SpotifyCardSize - 1] = '\0';
+	System_SpotifyCardRequest = SpotifyCardMagic;
+	System_SpotifyModeRequest = SpotifyModeMagic;
+	System_ModeSwitchGuardRequest = ModeSwitchGuardMagic;
+	Log_Println(restartAfterOperationModeChange, LOGLEVEL_INFO);
+	ESP.restart();
+	return true;
+#else
+	return false;
+#endif
+}
+
+const char *System_GetSpotifyStartCard(void) {
+	return System_SpotifyStartCard;
 }
 
 bool System_IsModeSwitchCardGuardActive(void) {

@@ -8,9 +8,9 @@ get_filename_component(CSPOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../cspot/upstream
 
 if(DEFINED ENV{ESPUINO_SPOTIFY} AND EXISTS ${CSPOT_DIR}/CMakeLists.txt)
     idf_component_register(
-        SRCS SpotifyConnect.cpp SpotifyAudioSink.cpp SpotifyPlayer.cpp
+        SRCS SpotifyConnect.cpp SpotifyAudioSink.cpp SpotifyPlayer.cpp SpotifyCatalog.cpp
         INCLUDE_DIRS include
-        PRIV_REQUIRES nvs_flash esp_driver_i2s esp_timer esp_system mbedtls lwip pthread espressif__mdns
+        PRIV_REQUIRES nvs_flash esp_driver_i2s esp_timer esp_system mbedtls lwip pthread espressif__mdns esp_http_client
     )
 
     # bundled cspot libraries emit warnings that newer GCC treats as errors

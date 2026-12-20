@@ -38,6 +38,7 @@
 #define LOCAL_M3U												  11 // Plays items (webstream or files) with addresses/paths from a local m3u-file
 #define PLAYLIST_BUSY											  10 // Used if playlist is created
 #define MEDIAHUB												  18 // Card is managed by an external MediaHub (see mediahub-konzept.md); real playMode comes from its manifest, not from here
+#define SPOTIFY_CARD											  19 // Spotify album, playlist or song (Spotify environments only): fileOrUrl is "spotify:album|playlist|track:<id>[ <label>]"
 
 // RFID-modifcation-types
 #define CMD_NOTHING						 0 // Do Nothing

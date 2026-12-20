@@ -28,6 +28,11 @@ struct SpotifyPlayerListener {
 	std::function<void(int volume)> remoteVolume; // 0..65535 from the Spotify app
 	std::function<void(const std::string &artist, const std::string &title)> track;
 	std::function<void()> disconnected;
+	// the last track of the queue has played out completely
+	std::function<void()> ended;
+	// position in the track that is playing (what reached the speaker) and its length, both in ms;
+	// called often (every audio chunk), duration 0 = no track
+	std::function<void(uint32_t positionMs, uint32_t durationMs)> progress;
 };
 class SpotifyPlayer : public bell::Task {
 public:
@@ -47,6 +52,13 @@ private:
 	std::atomic<bool> isRunning = true;
 	std::mutex runningMutex;
 	std::atomic<bool> playlistEnd = false;
+
+	// track position: basePositionMs (start or seek target) + PCM bytes fed since then
+	std::atomic<uint32_t> durationMs = 0;
+	std::atomic<uint32_t> basePositionMs = 0;
+	std::atomic<uint32_t> requestedPositionMs = 0; // from PLAYBACK_START, applies when the track reaches the speaker
+	std::atomic<uint64_t> playedBytes = 0;
+	void reportProgress();
 
 	void runTask() override;
 };

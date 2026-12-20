@@ -8,6 +8,9 @@
 
 namespace SpotifyConnect {
 
+// cspot's HTTP server (ZeroConf login and the /espuino/... requests below)
+constexpr int HTTP_PORT = 8080;
+
 struct Config {
 	const char *deviceName; // name shown in the Spotify app (copied)
 	int i2sBclk;
@@ -20,8 +23,23 @@ struct Config {
 // Starts the cspot task (stack in PSRAM). Call once WiFi is connected. False if PSRAM is missing.
 bool start(const Config &config);
 
+// Spotify card: play this album, playlist or single track ("spotify:album:<id>" / "spotify:playlist:<id>" /
+// "spotify:track:<id>", id = 22 base62 chars). May be called before start(); it starts once the session is ready. The latest
+// request wins.
+void playCard(const char *uri);
+
+// The web interface talks to the cspot HTTP server (HTTP_PORT) directly for Spotify cards:
+//   GET /espuino/search?q=<text>&type=album|playlist|track
+//                                  search  -> {"items":[{"uri","name","artist","image"[,"year"]}]}
+//                                             ("artist" is the owner for playlists)
+//   GET /espuino/info?uri=<uri>    album/playlist/track info -> {"uri","name","artist","tracks","truncated"}
+//   GET /espuino/current           what is playing (album or playlist; a single track by itself) -> like /espuino/info
+// Errors come as {"error":"<code>"}. Only available in Spotify mode, once the session runs.
+
 bool isSessionActive();
 bool isPlaying();
+// Position and length of the track that is playing; false if there is none
+bool trackProgress(uint32_t &positionMs, uint32_t &durationMs);
 
 void playPause();
 void next();

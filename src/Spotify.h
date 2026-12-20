@@ -11,8 +11,13 @@
 void Spotify_Init(void); // call in setup(), only does something in OPMODE_SPOTIFY
 void Spotify_Cyclic(void); // call from loop()
 bool Spotify_IsPlaying(void);
+// Spotify mode with a track loaded: its position in percent (0..100) for the LED progress; false otherwise
+bool Spotify_GetTrackProgress(double &percent);
 void Spotify_PlayPause(void);
 void Spotify_Next(void);
 void Spotify_Previous(void);
 // ESPuino volume (AUDIOPLAYER_VOLUME_MIN..MAX, already clamped) -> Spotify output gain and app slider
 void Spotify_ApplyVolume(uint8_t volume);
+// Spotify card (play mode SPOTIFY_CARD): fileOrUrl is "spotify:album:<id>", "spotify:playlist:<id>" or
+// "spotify:track:<id>" plus an optional label after a space. Plays it in Spotify mode; in normal mode ESPuino restarts into Spotify mode first.
+void Spotify_PlayCard(const char *fileOrUrl);

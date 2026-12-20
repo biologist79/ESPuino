@@ -3,15 +3,17 @@
 # - clones feelfreelinux/cspot at a fixed commit into cspot/upstream (git-ignored)
 # - applies the compatibility/stability patches from cspot/patches
 #   (taken from audio-mini-esp32 by pjwasowicz, GPL-3.0: ESP-IDF 5.5, login5/keymaster client id,
-#   Mercury/Spirc thread fixes, cspot PR #179)
+#   Mercury/Spirc thread fixes, cspot PR #179) and ESPuino's own cspot-espuino-api.patch
 # - copies the pre-generated nanopb sources (PlatformIO does not run CMake custom commands)
 #
 # Only runs for environments that define SPOTIFY_ENABLE, which also get the extra ESP-IDF defaults
-# from cspot/spotify.sdkconfig. A finished checkout is marked with
-# cspot/upstream/.espuino-ready and left alone afterwards; delete cspot/upstream to redo it.
+# from cspot/spotify.sdkconfig. A finished checkout is marked with cspot/upstream/.espuino-ready
+# (a fingerprint of commit, patches and generated sources) and reused as long as that matches;
+# otherwise it is cloned and patched again. Delete cspot/upstream to force that.
 
 Import("env")  # noqa: F821  (provided by PlatformIO)
 
+import hashlib
 import os
 import shutil
 import stat
@@ -33,6 +35,7 @@ PATCHES = [
 	("cspot/bell", "bell-bufor-audio.patch"),
 	("cspot/bell", "bell-http-accept.patch"),
 	("cspot", "cspot-protobuf-pregenerated.patch"),
+	("cspot", "cspot-espuino-api.patch"),  # ESPuino: start an album from the device, tokens for the search
 ]
 
 
@@ -48,14 +51,29 @@ def git(*args, cwd):
 	subprocess.run(["git", "-c", "core.autocrlf=false", *args], cwd=cwd, check=True)
 
 
+def fingerprint(root):
+	# commit, patch list and the content of all patches and generated sources: a finished checkout is
+	# only reused while all of these are unchanged
+	h = hashlib.sha1(CSPOT_COMMIT.encode())
+	for subdir, patch in PATCHES:
+		h.update(f"{subdir}/{patch}".encode())
+		h.update((root / "patches" / patch).read_bytes().replace(b"\r\n", b"\n"))
+	for f in sorted((root / "protobuf_gen").rglob("*")):
+		if f.is_file():
+			h.update(f.name.encode())
+			h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+	return h.hexdigest()
+
+
 def prepare():
 	root = Path(env.subst("$PROJECT_DIR")) / "cspot"  # noqa: F821
 	upstream = root / "upstream"
 	marker = upstream / ".espuino-ready"
-	if marker.exists():
+	wanted = fingerprint(root)
+	if marker.exists() and marker.read_text().strip() == wanted:
 		return
 
-	print("cspot: preparing Spotify Connect sources (one-time) ...")
+	print("cspot: preparing Spotify Connect sources (first build or patches changed) ...")
 	if upstream.exists():
 		# git marks its object files read-only, which rmtree cannot delete on Windows
 		shutil.rmtree(upstream, onerror=lambda func, path, _: (os.chmod(path, stat.S_IWRITE), func(path)))
@@ -75,7 +93,7 @@ def prepare():
 	for header in gen_src.glob("*.pb.h"):
 		shutil.copy2(header, inc / header.name)
 
-	marker.write_text(CSPOT_COMMIT + "\n")
+	marker.write_text(wanted + "\n")
 	print("cspot: ready")
 
 

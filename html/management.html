@@ -1164,12 +1164,52 @@
 											data-i18n="files.rfid.playmode.mode.11"></option>
 										<option class="option-mediahub" value="18"
 											data-i18n="files.rfid.playmode.mode.18"></option>
+										<option class="option-spotify" value="19" style="display:none" disabled
+											data-i18n="files.rfid.playmode.mode.19"></option>
 									</select>
 									<div id="mediaHubServerDiv" style="display:none">
 										<label for="mediaHubServerSelect"
 											data-i18n="files.rfid.mediahub.serverSelect.title"></label>
 										<select class="form-control form-select" id="mediaHubServerSelect"
 											name="mediaHubServerSelect"></select>
+									</div>
+									<div id="spotifyAlbumDiv" class="mt-2" style="display:none">
+										<label for="spotifySearchInput"
+											data-i18n="files.rfid.spotify.searchTitle"></label>
+										<div class="mb-1">
+											<div class="form-check form-check-inline">
+												<input class="form-check-input" type="radio" name="spotifySearchType"
+													id="spotifySearchTypeAlbum" value="album" checked>
+												<label class="form-check-label" for="spotifySearchTypeAlbum"
+													data-i18n="files.rfid.spotify.typeAlbum"></label>
+											</div>
+											<div class="form-check form-check-inline">
+												<input class="form-check-input" type="radio" name="spotifySearchType"
+													id="spotifySearchTypePlaylist" value="playlist">
+												<label class="form-check-label" for="spotifySearchTypePlaylist"
+													data-i18n="files.rfid.spotify.typePlaylist"></label>
+											</div>
+											<div class="form-check form-check-inline">
+												<input class="form-check-input" type="radio" name="spotifySearchType"
+													id="spotifySearchTypeTrack" value="track">
+												<label class="form-check-label" for="spotifySearchTypeTrack"
+													data-i18n="files.rfid.spotify.typeTrack"></label>
+											</div>
+										</div>
+										<div class="input-group mb-2">
+											<input type="search" class="form-control" id="spotifySearchInput"
+												maxlength="100" autocomplete="off"
+												data-i18n="[placeholder]files.rfid.spotify.searchPlaceholder">
+											<button type="button" class="btn btn-primary" id="spotifySearchButton"><i
+													class="fas fa-search"></i> <span
+													data-i18n="files.rfid.spotify.searchButton"></span></button>
+										</div>
+										<button type="button" class="btn btn-outline-secondary btn-sm mb-2"
+											id="spotifyCurrentButton"><i class="fas fa-play"></i> <span
+												data-i18n="files.rfid.spotify.currentButton"></span></button>
+										<div><small class="text-muted" data-i18n="files.rfid.spotify.hint"></small></div>
+										<div id="spotifyStatus" class="small mt-2"></div>
+										<div id="spotifyResults" class="list-group mt-2 mb-2"></div>
 									</div>
 								</div>
 								<div class="tab-pane" id="rfidmod" role="tabpanel">
@@ -3278,12 +3318,18 @@
 				}
 				lastSelectedNodePath = data.node.data.path;
 			}
+			if ($('#playMode').val() !== '19') {
+				hideSpotifyAlbumPanel();
+			}
 		});
 		/* Webradio (mode 8) needs a URL, not a file/folder path - prefill "http://" when switching
 		   to it, and restore the file browser's current selection when switching away again.
 		   MediaHub (mode 18) derives fileOrUrl entirely from the server dropdown, so it's made
 		   read-only while that mode is selected instead of being hand-edited. */
 		$('#playMode').on('change', function () {
+			if (this.value !== '19') {
+				hideSpotifyAlbumPanel();
+			}
 			if (this.value === '8') {
 				$('#fileOrUrl').val('http://');
 				$('#fileOrUrl').prop('readonly', false);
@@ -3292,6 +3338,16 @@
 				$('#fileOrUrl').prop('readonly', true);
 				$('#mediaHubServerDiv').show();
 				updateFileOrUrlFromMediaHubServer();
+			} else if (this.value === '19') {
+				// Spotify album/playlist/song: fileOrUrl is "spotify:album|playlist|track:<id> <label>",
+				// filled from the search below or typed/pasted by hand (an open.spotify.com link is
+				// converted)
+				$('#fileOrUrl').prop('readonly', false);
+				$('#mediaHubServerDiv').hide();
+				if (spotifyCardUri($('#fileOrUrl').val()) === null) {
+					$('#fileOrUrl').val('');
+				}
+				showSpotifyAlbumPanel();
 			} else {
 				$('#fileOrUrl').val(lastSelectedNodePath || '/');
 				$('#fileOrUrl').prop('readonly', false);
@@ -3304,6 +3360,268 @@
 			$('#fileOrUrl').val(base ? ('mediahub://' + base) : '');
 		}
 		$('#mediaHubServerSelect').on('change', updateFileOrUrlFromMediaHubServer);
+
+		/* Spotify album cards (mode 19, Spotify firmware only). The album search runs on the
+		   Spotify Connect server of the ESPuino (own port, allows cross-origin requests) and needs
+		   a running Spotify session, i.e. the ESPuino must be in Spotify mode. The card stores
+		   "spotify:album|playlist|track:<id> <label>"; the firmware only reads the URI, the label is
+		   for people. */
+		let spotifyInfo = { available: false, active: false, port: 8080 };
+		const SPOTIFY_CARD_MAX_BYTES = 200; // well below the firmware's 254 byte limit, UTF-8 counted
+		const SPOTIFY_REQUEST_TIMEOUT_MS = 30000; // the server gives up after 20 s
+
+		async function updateSpotifyAvailability() {
+			try {
+				let data = await (await fetch("http://" + host + "/settings?section=spotify", { cache: "no-store" })).json();
+				if (data.spotify && data.spotify.available) {
+					spotifyInfo = {
+						available: true,
+						active: !!data.spotify.active,
+						port: Number(data.spotify.port) || 8080
+					};
+				} else {
+					spotifyInfo.available = false;
+				}
+			} catch (error) {
+				console.warn("Could not read Spotify status:", error);
+			}
+			$('.option-spotify').prop('disabled', !spotifyInfo.available).toggle(spotifyInfo.available);
+		}
+
+		// "spotify:album|playlist|track:<22 chars>" at the start, followed by the end or a space -
+		// like the firmware
+		function spotifyCardUri(text) {
+			let m = /^spotify:(album|playlist|track):([A-Za-z0-9]{22})(?:\s|$)/.exec((text || "").trim());
+			return m ? "spotify:" + m[1] + ":" + m[2] : null;
+		}
+
+		// Accepts a card text, a spotify:album|playlist|track: URI or an open.spotify.com album,
+		// playlist or song link and returns { uri, label } or null
+		function spotifyParseInput(text) {
+			text = (text || "").trim();
+			let uri = spotifyCardUri(text);
+			if (uri) {
+				return { uri: uri, label: text.substring(uri.length).trim() };
+			}
+			let m = /^(?:https?:\/\/)?open\.spotify\.com\/(?:intl-[A-Za-z-]+\/)?(album|playlist|track)\/([A-Za-z0-9]{22})(?:[?#\/][^\s]*)?(?:\s+(.*))?$/.exec(text);
+			if (m) {
+				return { uri: "spotify:" + m[1] + ":" + m[2], label: (m[3] || "").trim() };
+			}
+			return null;
+		}
+
+		// Card text: URI plus a cleaned label ('#' and '^' are separators in the NVS entry)
+		function spotifyCardText(uri, label) {
+			let clean = (label || "").replace(/[#^\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+			let text = clean ? uri + " " + clean : uri;
+			const encoder = new TextEncoder();
+			while (encoder.encode(text).length > SPOTIFY_CARD_MAX_BYTES) {
+				text = Array.from(text).slice(0, -1).join("");
+			}
+			return text.trim();
+		}
+
+		function spotifyLabelOf(fileOrUrl) {
+			let parsed = spotifyParseInput(fileOrUrl);
+			return parsed && parsed.label ? parsed.label : fileOrUrl;
+		}
+
+		function spotifyErrorText(code) {
+			let key = "files.rfid.spotify.error." + code;
+			return i18next.exists(key) ? i18next.t(key) : i18next.t("files.rfid.spotify.error.unknown", { code: code, interpolation: { escapeValue: false } });
+		}
+
+		function spotifySetStatus(text, isError) {
+			let status = document.getElementById("spotifyStatus");
+			status.textContent = text || "";
+			status.classList.toggle("text-danger", !!isError);
+			status.classList.toggle("text-muted", !isError);
+		}
+
+		async function showSpotifyAlbumPanel() {
+			$('#fileOrUrl').attr('placeholder', i18next.t("files.rfid.spotify.fileurlPlaceholder"));
+			$('#spotifyAlbumDiv').show();
+			await updateSpotifyAvailability();
+			spotifySetStatus(spotifyInfo.active ? "" : i18next.t("files.rfid.spotify.error.not-active"), !spotifyInfo.active);
+		}
+
+		function hideSpotifyAlbumPanel() {
+			if ($('#spotifyAlbumDiv').is(':visible')) {
+				$('#fileOrUrl').attr('placeholder', i18next.t("files.rfid.fileurl.placeholder"));
+			}
+			$('#spotifyAlbumDiv').hide();
+		}
+
+		// GET on the Spotify Connect server; always resolves to a JSON object, errors as { error: code }
+		async function spotifyRequest(path) {
+			await updateSpotifyAvailability();
+			if (!spotifyInfo.available) {
+				return { error: "not-available" };
+			}
+			if (!spotifyInfo.active) {
+				return { error: "not-active" };
+			}
+			const controller = new AbortController();
+			const timer = setTimeout(() => controller.abort(), SPOTIFY_REQUEST_TIMEOUT_MS);
+			try {
+				const response = await fetch("http://" + host + ":" + spotifyInfo.port + path, {
+					cache: "no-store",
+					signal: controller.signal
+				});
+				try {
+					return await response.json();
+				} catch (error) {
+					return { error: "bad-response" };
+				}
+			} catch (error) {
+				return { error: error.name === "AbortError" ? "timeout" : "not-reachable" };
+			} finally {
+				clearTimeout(timer);
+			}
+		}
+
+		function spotifyTakeContent(uri, name, artist, truncated) {
+			let label = name || "";
+			// albums/songs: "name – artist"; playlists: just the name (the owner says little)
+			if (artist && !uri.startsWith("spotify:playlist:")) {
+				label += (label ? " \u2013 " : "") + artist;
+			}
+			$('#fileOrUrl').val(spotifyCardText(uri, label));
+			let status = i18next.t("files.rfid.spotify.taken", { name: label || uri, interpolation: { escapeValue: false } });
+			if (truncated) {
+				status += " " + i18next.t("files.rfid.spotify.truncated");
+			}
+			spotifySetStatus(status, false);
+		}
+
+		let spotifySearchRunning = false;
+		async function spotifySearch() {
+			let query = $('#spotifySearchInput').val().trim();
+			if (!query || spotifySearchRunning) {
+				return;
+			}
+			spotifySearchRunning = true;
+			$('#spotifySearchButton').prop('disabled', true);
+			let results = document.getElementById("spotifyResults");
+			results.innerHTML = "";
+			spotifySetStatus(i18next.t("files.rfid.spotify.searching"), false);
+			try {
+				let type = $('input[name=spotifySearchType]:checked').val();
+				if (type !== 'playlist' && type !== 'track') {
+					type = 'album';
+				}
+				let data = await spotifyRequest("/espuino/search?q=" + encodeURIComponent(query) + "&type=" + type);
+				if (data.error) {
+					spotifySetStatus(spotifyErrorText(data.error), true);
+					return;
+				}
+				let albums = Array.isArray(data.items) ? data.items : [];
+				spotifySetStatus(albums.length ? "" : i18next.t("files.rfid.spotify.noResults"), false);
+				for (let album of albums) {
+					if (!spotifyCardUri(album.uri)) {
+						continue;
+					}
+					let item = document.createElement("button");
+					item.type = "button";
+					item.className = "list-group-item list-group-item-action d-flex align-items-center gap-2";
+					if (typeof album.image === "string" && album.image.startsWith("https://")) {
+						let img = document.createElement("img");
+						img.src = album.image;
+						img.alt = "";
+						img.width = 48;
+						img.height = 48;
+						img.loading = "lazy";
+						img.referrerPolicy = "no-referrer";
+						img.style.objectFit = "cover";
+						item.appendChild(img);
+					}
+					let text = document.createElement("div");
+					let title = document.createElement("div");
+					title.className = "fw-bold";
+					title.textContent = album.name || album.uri;
+					text.appendChild(title);
+					let details = [album.artist, album.year].filter(v => v !== undefined && v !== null && v !== "" && v !== 0);
+					if (details.length) {
+						let small = document.createElement("small");
+						small.className = "text-muted";
+						small.textContent = details.join(" \u00b7 ");
+						text.appendChild(small);
+					}
+					item.appendChild(text);
+					item.addEventListener("click", function () {
+						$('#spotifyResults .list-group-item').removeClass('active');
+						item.classList.add('active');
+						spotifyTakeContent(album.uri, album.name, album.artist);
+					});
+					results.appendChild(item);
+				}
+			} finally {
+				spotifySearchRunning = false;
+				$('#spotifySearchButton').prop('disabled', false);
+			}
+		}
+
+		async function spotifyTakeCurrent() {
+			$('#spotifyCurrentButton').prop('disabled', true);
+			spotifySetStatus(i18next.t("files.rfid.spotify.loading"), false);
+			try {
+				let data = await spotifyRequest("/espuino/current");
+				if (data.error) {
+					spotifySetStatus(spotifyErrorText(data.error), true);
+				} else if (spotifyCardUri(data.uri)) {
+					$('#spotifyResults').empty();
+					spotifyTakeContent(data.uri, data.name, data.artist, data.truncated);
+				} else {
+					spotifySetStatus(spotifyErrorText("bad-response"), true);
+				}
+			} finally {
+				$('#spotifyCurrentButton').prop('disabled', false);
+			}
+		}
+
+		// Typed or pasted by hand: convert a link to the URI and, if possible, add the album name
+		async function spotifyNormalizeFileOrUrl() {
+			if ($('#playMode').val() !== '19') {
+				return;
+			}
+			let parsed = spotifyParseInput($('#fileOrUrl').val());
+			if (!parsed) {
+				if ($('#fileOrUrl').val().trim()) {
+					spotifySetStatus(i18next.t("files.rfid.spotify.invalidUri"), true);
+				}
+				return;
+			}
+			$('#fileOrUrl').val(spotifyCardText(parsed.uri, parsed.label));
+			spotifySetStatus("", false);
+			if (!parsed.label && spotifyInfo.active) {
+				let data = await spotifyRequest("/espuino/info?uri=" + encodeURIComponent(parsed.uri));
+				// only if the field still holds the same bare URI
+				if (!data.error && data.uri === parsed.uri && $('#fileOrUrl').val() === parsed.uri) {
+					spotifyTakeContent(data.uri, data.name, data.artist, data.truncated);
+				}
+			}
+		}
+
+		$('#spotifySearchButton').on('click', spotifySearch);
+		$('input[name=spotifySearchType]').on('change', function () {
+			$('#spotifyResults').empty();
+			spotifySetStatus("", false);
+		});
+		$('#spotifySearchInput').on('keydown', function (e) {
+			if (e.key === 'Enter') {
+				e.preventDefault(); // would submit the card form otherwise
+				spotifySearch();
+			}
+		});
+		$('#spotifyCurrentButton').on('click', spotifyTakeCurrent);
+		$('#fileOrUrl').on('change', spotifyNormalizeFileOrUrl);
+		$('#playMode').closest('form').on('reset', function () {
+			setTimeout(function () {
+				if ($('#playMode').val() !== '19') {
+					hideSpotifyAlbumPanel();
+				}
+			}, 0);
+		});
 
 		function doRest(path, callback, obj) {
 			obj.url = path;
@@ -5082,6 +5400,13 @@
 						small.appendChild(document.createTextNode(i18next.t("files.rfid.mediahub.list.notCached")));
 						rfidElem.appendChild(small);
 					}
+				} else if (rfid.fileOrUrl && rfid.playMode == 19) {
+					// Spotify card: the label people chose, the URI only as a tooltip
+					rfidElem.appendChild(document.createElement("br"));
+					let label = document.createElement("span");
+					label.textContent = spotifyLabelOf(rfid.fileOrUrl);
+					label.title = spotifyCardUri(rfid.fileOrUrl) || rfid.fileOrUrl;
+					rfidElem.appendChild(label);
 				} else if (rfid.fileOrUrl) {
 					rfidElem.appendChild(document.createElement("br"));
 					rfidElem.appendChild(document.createTextNode(rfid.fileOrUrl));
@@ -5606,10 +5931,21 @@
 		async function rfidAssign(clickedId) {
 			lastIdclicked = clickedId;
 			if (ActiveSubTab == 'rfid-music-tab') {
+				let fileOrUrl = removeTrSlash(document.getElementById('fileOrUrl').value);
+				if (document.getElementById('playMode').value === '19') {
+					// Spotify card: only a valid "spotify:album|playlist|track:<id> [label]" (or a link to convert)
+					let parsed = spotifyParseInput(document.getElementById('fileOrUrl').value);
+					if (!parsed) {
+						toaster.error(i18next.t("files.rfid.spotify.invalidUri"));
+						return;
+					}
+					fileOrUrl = spotifyCardText(parsed.uri, parsed.label);
+					$('#fileOrUrl').val(fileOrUrl);
+				}
 				var myObj = {
 					"rfidAssign": {
 						rfidIdMusic: document.getElementById('rfidIdMusic').value,
-						fileOrUrl: removeTrSlash(document.getElementById('fileOrUrl').value),
+						fileOrUrl: fileOrUrl,
 						playMode: document.getElementById('playMode').value
 					}
 				};
@@ -5909,6 +6245,7 @@
 			buildFileSystemTree("/");
 			updateSdCardInfo();
 			rebuildMediaHubServerList();
+			updateSpotifyAvailability();
 			// insert MQTT topics preview if not present
 			if ($('#mqttTopicsPreview').length === 0) {
 				var preview = $('<fieldset class="mt-5 mb-3"><legend data-i18n="mqtt.topics.preview"></legend><div class="settings-group-card"><pre id="mqttTopicsPreview" style="white-space:pre-wrap;"></pre></div></fieldset>');

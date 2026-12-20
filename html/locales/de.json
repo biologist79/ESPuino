@@ -307,9 +307,49 @@
 					"14": "🎲📁🔀 Alle Titel aus einem zufälligen Unterverzeichnis (zufällig)",
 					"8": "📻 Webradio",
 					"11": "📃 Liste (Dateien von SD und/oder Webstreams) aus lokaler .m3u-Datei",
-					"18": "🌐 MediaHub (Inhalt/Modus kommt vom gewählten Mediaserver)"
+					"18": "🌐 MediaHub (Inhalt/Modus kommt vom gewählten Mediaserver)",
+					"19": "🟢 Spotify-Album, -Playlist oder -Song (nur im Spotify-Modus abspielbar)"
 				},
 				"error": "Kein gültiger Abspielmodus"
+			},
+			"spotify": {
+				"searchTitle": "Spotify durchsuchen",
+				"searchPlaceholder": "Album, Künstler, Playlist oder Song",
+				"searchButton": "Suchen",
+				"currentButton": "Gerade laufendes Album bzw. laufende Playlist übernehmen",
+				"hint": "Die Suche funktioniert nur, während der ESPuino im Spotify-Modus ist. Alternativ einen Album-, Playlist- oder Song-Link von open.spotify.com oben ins Feld einfügen.",
+				"fileurlPlaceholder": "spotify:album:… / spotify:playlist:… / spotify:track:… oder Link von open.spotify.com",
+				"searching": "Suche läuft …",
+				"loading": "Wird geladen …",
+				"noResults": "Nichts gefunden.",
+				"taken": "„{{name}}“ übernommen – jetzt die Karte speichern.",
+				"invalidUri": "Kein gültiges Spotify-Album, keine Playlist und kein Song. Erwartet wird spotify:album:…, spotify:playlist:…, spotify:track:… oder ein Link von open.spotify.com.",
+				"error": {
+					"not-available": "Diese Firmware hat keine Spotify-Unterstützung.",
+					"not-active": "Die Suche geht nur im Spotify-Modus. Spotify-Karte (Modifikation 143) auflegen und kurz warten, oder einen Link von open.spotify.com einfügen.",
+					"not-reachable": "Spotify-Dienst des ESPuino nicht erreichbar. Ist der ESPuino im Spotify-Modus?",
+					"not-connected": "Noch nicht mit Spotify verbunden. ESPuino in der Spotify-App auswählen und erneut versuchen.",
+					"busy": "Es läuft schon eine Suche. Bitte kurz warten.",
+					"timeout": "Spotify hat nicht rechtzeitig geantwortet. Bitte erneut versuchen.",
+					"no-token": "Spotify-Anmeldung wird gerade erneuert. Bitte in ein paar Sekunden erneut versuchen.",
+					"outdated": "Spotify hat die Suchschnittstelle geändert, die Suche geht mit dieser Firmware nicht mehr. Link einfügen oder „Gerade laufendes … übernehmen“ nutzen.",
+					"auth": "Spotify hat die Anfrage abgelehnt. Bitte später erneut versuchen.",
+					"rate-limited": "Zu viele Anfragen an Spotify. Bitte etwas warten.",
+					"network": "Keine Verbindung zu Spotify. Internetverbindung prüfen.",
+					"no-memory": "Nicht genug Speicher für die Suche.",
+					"too-large": "Antwort von Spotify zu groß.",
+					"bad-response": "Unerwartete Antwort von Spotify.",
+					"empty-query": "Bitte einen Suchbegriff eingeben.",
+					"not-found": "Nicht gefunden oder leer (Spotify-eigene Playlists wie „Mix der Woche“ sind teilweise gesperrt).",
+					"nothing-playing": "Gerade läuft nichts. Ein Album oder eine Playlist in der Spotify-App auf dem ESPuino starten.",
+					"unknown": "Fehler bei der Spotify-Anfrage ({{code}}).",
+					"not-supported": "Gerade läuft weder ein Album noch eine Playlist (z. B. ein Podcast oder Radio). Einzelne Songs bitte über die Suche oder per Link übernehmen.",
+					"bad-kind": "Unbekannte Suchart."
+				},
+				"typeAlbum": "Album",
+				"typePlaylist": "Playlist",
+				"truncated": "Die Playlist ist sehr lang: Es werden nur die ersten 500 Titel gespielt.",
+				"typeTrack": "Song"
 			},
 			"mediahub": {
 				"serverSelect": {
