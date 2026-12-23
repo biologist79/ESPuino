@@ -307,6 +307,7 @@ const String SdCard_pickRandomSubdirectory(const char *_directory) {
 	while (1) {
 		bool isDir;
 		const String name = gFSystem.nextFileName(directory, &isDir);
+		System_LoopHeartbeat();
 		if (name.isEmpty()) {
 			break;
 		}
@@ -326,6 +327,7 @@ const String SdCard_pickRandomSubdirectory(const char *_directory) {
 	while (1) {
 		bool isDir;
 		const String name = gFSystem.nextFileName(directory, &isDir);
+		System_LoopHeartbeat();
 		if (name.isEmpty()) {
 			break;
 		}
@@ -429,6 +431,7 @@ std::optional<Playlist *> SdCard_ReturnPlaylist(const char *fileName, const uint
 	while (true) {
 		bool isDir;
 		const String name = gFSystem.nextFileName(fileOrDirectory, &isDir);
+		System_LoopHeartbeat(); // a huge directory tree must not look like a stuck loop
 		if (name.isEmpty()) {
 			break;
 		}
