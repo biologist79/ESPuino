@@ -250,7 +250,9 @@
 			"rename": "Renommer",
 			"download": "Télécharger",
 			"useAsBatteryWarning": "Définir comme alerte batterie",
-			"useAsBatteryWarningDone": "Défini comme alerte batterie"
+			"useAsBatteryWarningDone": "Défini comme alerte batterie",
+			"useAsStartupSound": "Définir comme son de démarrage",
+			"useAsStartupSoundDone": "Défini comme son de démarrage"
 		},
 		"files": {
 			"title": "Fichiers",
@@ -591,6 +593,10 @@
 			"resumeOnSameRfidExp": "Si la lecture est en pause et que la même balise RFID est reposée, la lecture reprend. Actif uniquement si <em>Ne pas accepter la balise RFID deux fois</em> est activé.",
 			"playLastRfidOnReboot": "Lire la dernière balise RFID au redémarrage",
 			"playLastRfidOnRebootExp": "La dernière balise RFID lue est lue après le redémarrage.",
+			"startupSound": "Jouer un son de démarrage",
+			"startupSoundExp": "Joue une fois un fichier audio depuis la carte SD après la mise en marche, dès que le haut-parleur est prêt. Poser une carte l'interrompt aussitôt. Avec <em>Lire la dernière balise RFID au redémarrage</em>, le son de démarrage est joué d'abord, puis la dernière balise. Il n'est pas joué en mode Bluetooth et est coupé après 30 secondes.",
+			"startupSoundFile": "Fichier du son de démarrage",
+			"startupSoundFileExp": "Chemin du fichier audio sur la carte SD. Le plus simple est de le choisir dans l'explorateur de fichiers par un clic droit, « Définir comme son de démarrage ». Si le fichier manque, rien n'est joué et seule une erreur est journalisée.",
 			"pauseOnMinVolume": "Pause au volume minimal",
 			"pauseOnMinVolumeExp": "La lecture est mise en pause lorsque le volume atteint le minimum. Plus d'infos <a href='https://forum.espuino.de/t/lautstaerke-0-pause/1631' target='_blank'>ici</a>.",
 			"nightVolumeLimit": "Limiter le volume en mode nuit",

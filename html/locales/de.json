@@ -250,7 +250,9 @@
 			"rename": "Umbenennen",
 			"download": "Herunterladen",
 			"useAsBatteryWarning": "Als Akku-Warnung festlegen",
-			"useAsBatteryWarningDone": "Als Akku-Warnung übernommen"
+			"useAsBatteryWarningDone": "Als Akku-Warnung übernommen",
+			"useAsStartupSound": "Als Startton festlegen",
+			"useAsStartupSoundDone": "Als Startton übernommen"
 		},
 		"files": {
 			"title": "Dateien",
@@ -591,6 +593,10 @@
 			"resumeOnSameRfidExp": "Wenn die Wiedergabe pausiert ist und derselbe RFID-Tag erneut aufgelegt wird, wird die Wiedergabe fortgesetzt. Funktioniert nur, wenn <em>Denselben RFID-Tag nicht erneut akzeptieren</em> aktiv ist.",
 			"playLastRfidOnReboot": "Letzten RFID-Tag nach Neustart abspielen",
 			"playLastRfidOnRebootExp": "Letzten RFID-Tag nach Neustart wieder abspielen.",
+			"startupSound": "Startton abspielen",
+			"startupSoundExp": "Spielt nach dem Einschalten einmalig eine Audiodatei von der SD-Karte ab, sobald der Lautsprecher bereit ist. Wird eine Karte aufgelegt, bricht der Startton sofort ab. Mit <em>Letzten RFID-Tag nach Neustart abspielen</em> kommt zuerst der Startton und danach der letzte Tag. Im Bluetooth-Modus wird er nicht abgespielt, und nach 30 Sekunden wird er abgebrochen.",
+			"startupSoundFile": "Datei für den Startton",
+			"startupSoundFileExp": "Pfad zur Audiodatei auf der SD-Karte. Am bequemsten wählst du sie im Dateibrowser per Rechtsklick über „Als Startton festlegen“ aus. Fehlt die Datei, wird nichts abgespielt und nur ein Fehler protokolliert.",
 			"pauseOnMinVolume": "Pause bei minimaler Lautstärke",
 			"pauseOnMinVolumeExp": "Die Wiedergabe wird pausiert, wenn die Lautstärke das Minimum erreicht. Mehr Infos <a href='https://forum.espuino.de/t/lautstaerke-0-pause/1631' target='_blank'>hier</a>.",
 			"nightVolumeLimit": "Lautstärke im Nachtmodus begrenzen",

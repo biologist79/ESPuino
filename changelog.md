@@ -2,6 +2,8 @@
 
 ## DEV-branch
 
+* 23.12.2026: Optionally play a startup sound: an audio file from the SD card that is played once after switching on, as soon as the amplifier is on. Off by default; set it up under General -> Playback or, like the battery warning, by right-clicking a file in the file browser ("Use as startup sound"). A card applied in the meantime stops it, and with "Play last RFID tag on restart" the sound comes first and the last card follows. It doesn't show up in the web interface or MQTT, isn't played in the Bluetooth modes and is cut off after 30 seconds; a missing file only logs an error. Discussion: [forum #769](https://forum.espuino.de/t/audio-feedback-fuer-aktionen-und-beim-start/769/10).
+
 * 29.11.2026: Hardware: the KiCad and JLCPCB files of the mini4L, the headphone PCB and the rotary encoder baseplate are now published under [Hardware](Hardware) as well. The mini4L JLCPCB files haven't been checked again, see the README there.
 
 ## Version 3.3 (29.11.2026)
