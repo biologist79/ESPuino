@@ -66,6 +66,8 @@ uint32_t index_buffer_read = 0;
 static SemaphoreHandle_t explorerFileUploadFinished;
 static TaskHandle_t fileStorageTaskHandle;
 static std::atomic<bool> uploadAborted = false;
+// Counts explorer uploads, so a late disconnect of an earlier request can't abort the current one
+static std::atomic<uint32_t> uploadGeneration = 0;
 
 void Web_DumpSdToNvs(const char *_filename);
 static void handleUpload(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final);
@@ -162,12 +164,50 @@ static void destroyDoubleBuffer() {
 	}
 }
 
-static bool allocateDoubleBuffer() {
-	const auto checkAndAlloc = [](uint8_t *&ptr, const size_t memSize) -> bool {
-		if (ptr) {
-			// memory is there, so nothing to do
-			return true;
+// Frees the upload buffers once the storage task has ended (it ends right after an upload is done or
+// aborted). Runs in the async_tcp task like the upload handler, so the buffers can't be in use there.
+// Buffers left over after an upload used to stay allocated: 32 KB of internal RAM that the SD driver
+// then lacked for its DMA buffer, which made reads fail (seen as a corrupt download in BT mode).
+static void freeUploadBuffersWhenIdle() {
+	const uint32_t start = millis();
+	while (fileStorageTaskHandle != NULL && (millis() - start < 200)) {
+		vTaskDelay(pdMS_TO_TICKS(5));
+	}
+	if (fileStorageTaskHandle == NULL) {
+		destroyDoubleBuffer();
+	}
+}
+
+// How long the upload handler waits for the storage task (a free buffer, the end of the last write)
+static constexpr uint32_t uploadWaitTimeoutMs = 30000;
+
+// Waits until the storage task has emptied the buffer to write next. Returns false if the upload was
+// aborted or the buffer didn't get free in time (the upload is aborted then).
+// This runs in the async_tcp task, which is watchdog-subscribed (5 s, panic): a card that stalled for
+// longer than that -- well within what a worn or busy SD card does -- used to reboot the box here.
+static bool waitForUploadBuffer() {
+	const uint32_t start = millis();
+	while (buffer_full[index_buffer_write]) {
+		if (uploadAborted) {
+			return false;
 		}
+		if (millis() - start >= uploadWaitTimeoutMs) {
+			Log_Println(webTxCanceled, LOGLEVEL_ERROR);
+			uploadAborted = true;
+			return false;
+		}
+		esp_task_wdt_reset();
+		vTaskDelay(2u);
+	}
+	return true;
+}
+
+static bool allocateDoubleBuffer() {
+	// Always start with fresh buffers. Existing ones used to be kept although chunk_size is reset to the
+	// full size below: buffers allocated smaller on low memory (e.g. 8 KB in BT mode) then received 16 KB
+	// chunks -- a heap overflow that crashed the box later in an unrelated task.
+	destroyDoubleBuffer();
+	const auto checkAndAlloc = [](uint8_t *&ptr, const size_t memSize) -> bool {
 		// try to allocate buffer in faster internal RAM, not in PSRAM
 		// ptr = (uint8_t *) malloc(memSize);
 		ptr = (uint8_t *) heap_caps_aligned_alloc(32, memSize, MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
@@ -397,8 +437,9 @@ void Web_Exit(void) {
 	if (webserverStarted) {
 		// Gracefully abort active file storage task if running
 		if (fileStorageTaskHandle != NULL) {
+			// The flag is enough to stop the task. No xTaskNotify(): the task can end (and delete itself)
+			// between the check above and the call, which would then notify a deleted task.
 			uploadAborted = true;
-			xTaskNotify(fileStorageTaskHandle, 2u, eSetValueWithOverwrite);
 			// Wait for the task to exit and close open file handles
 			uint32_t startWait = millis();
 			while (fileStorageTaskHandle != NULL && (millis() - startWait < 2000)) {
@@ -648,8 +689,8 @@ void webserverStart(void) {
 
 		wServer.on(
 			"/explorer", HTTP_POST, [](AsyncWebServerRequest *request) {
-				// clean up buffers
-				request->onDisconnect([]() { destroyDoubleBuffer(); });
+				// clean up buffers -- unless an upload (e.g. the next one) is using them
+				request->onDisconnect([]() { freeUploadBuffersWhenIdle(); });
 				// we are finished with the upload
 				if (!request->_tempObject) {
 					request->send(200);
@@ -2010,8 +2051,25 @@ void onWebsocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
 static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
 	System_UpdateActivityTimer();
 
+	if (index != 0 && request->_tempObject) {
+		return; // an error was already sent for this request (e.g. rejected below), ignore the rest of its body
+	}
+
 	if (index == 0) {
+		// Buffers and storage task exist once. The web UI uploads one file after the other, but a second
+		// client (or tab) must not start a parallel upload over the running one. Give a just finished
+		// upload's storage task a moment to end first.
+		const uint32_t waitStart = millis();
+		while (fileStorageTaskHandle != NULL && (millis() - waitStart < 1000)) {
+			vTaskDelay(pdMS_TO_TICKS(10));
+		}
+		if (fileStorageTaskHandle != NULL) {
+			Log_Println("Upload rejected: another upload is running", LOGLEVEL_ERROR);
+			handleUploadError(request, 503);
+			return;
+		}
 		uploadAborted = false;
+		const uint32_t generation = ++uploadGeneration;
 
 		String filePath = "/";
 		if (request->hasParam("path")) {
@@ -2042,19 +2100,37 @@ static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *da
 			buffer_full[i] = false;
 		}
 
-		const char *filePathCopy = x_strdup(filePath.c_str());
-		xTaskCreatePinnedToCore(
-			explorerHandleFileStorageTask, /* Function to implement the task */
-			"fileStorageTask", /* Name of the task */
-			4000, /* Stack size in words */
-			(void *) filePathCopy, /* Task input parameter */
-			2 | portPRIVILEGE_BIT, /* Priority of the task */
-			&fileStorageTaskHandle, /* Task handle. */
-			1 /* Core where the task should run */
-		);
+		char *filePathCopy = x_strdup(filePath.c_str());
+		BaseType_t taskCreated = pdFAIL;
+		if (filePathCopy != NULL) {
+			taskCreated = xTaskCreatePinnedToCore(
+				explorerHandleFileStorageTask, /* Function to implement the task */
+				"fileStorageTask", /* Name of the task */
+				4000, /* Stack size in words */
+				(void *) filePathCopy, /* Task input parameter */
+				2 | portPRIVILEGE_BIT, /* Priority of the task */
+				&fileStorageTaskHandle, /* Task handle. */
+				1 /* Core where the task should run */
+			);
+		}
+		if (taskCreated != pdPASS) {
+			// Without the task nobody empties the buffers: the handler would wait for them forever. Happens
+			// when memory is short (e.g. in Bluetooth mode).
+			Log_Println(unableToAllocateMem, LOGLEVEL_ERROR);
+			free(filePathCopy);
+			fileStorageTaskHandle = NULL;
+			destroyDoubleBuffer();
+			handleUploadError(request, 500);
+			return;
+		}
 
-		request->onDisconnect([]() {
-			xTaskNotify(fileStorageTaskHandle, 2u, eSetValueWithOverwrite);
+		// Client gone before the end: the storage task sees the flag and stops. No xTaskNotify() here: the
+		// task may already have ended (e.g. after a write error), and notifying a NULL handle asserts.
+		request->onDisconnect([generation]() {
+			if (generation == uploadGeneration) {
+				uploadAborted = true;
+				freeUploadBuffersWhenIdle();
+			}
 		});
 	}
 
@@ -2067,11 +2143,9 @@ static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *da
 
 	if (len) {
 		// wait till buffer is ready
-		while (buffer_full[index_buffer_write]) {
-			if (uploadAborted) {
-				return;
-			}
-			vTaskDelay(2u);
+		if (!waitForUploadBuffer()) {
+			handleUploadError(request, 500);
+			return;
 		}
 
 		size_t len_to_write = len;
@@ -2092,11 +2166,9 @@ static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *da
 			// if still content left, put it into next buffer
 			if (len_to_write < len) {
 				// wait till new buffer is ready
-				while (buffer_full[index_buffer_write]) {
-					if (uploadAborted) {
-						return;
-					}
-					vTaskDelay(2u);
+				if (!waitForUploadBuffer()) {
+					handleUploadError(request, 500);
+					return;
 				}
 				size_t len_left_to_write = len - len_to_write;
 				memcpy(buffer[index_buffer_write], data + len_to_write, len_left_to_write);
@@ -2115,11 +2187,26 @@ static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *da
 			buffer_full[index_buffer_write] = true;
 		}
 		// notify storage task that last data was stored on the ring buffer
-		xTaskNotify(fileStorageTaskHandle, 1u, eSetValueWithOverwrite);
-		// wait until the storage task is sending the signal to finish
-		if (xSemaphoreTake(explorerFileUploadFinished, pdMS_TO_TICKS(30000)) != pdTRUE) {
+		const TaskHandle_t storageTask = fileStorageTaskHandle;
+		if (storageTask == NULL) {
+			handleUploadError(request, 500); // the task ended on its own (error/timeout)
+			return;
+		}
+		xTaskNotify(storageTask, 1u, eSetValueWithOverwrite);
+		// wait until the storage task is sending the signal to finish (in slices, to feed the watchdog)
+		bool finished = false;
+		for (uint32_t waitStart = millis(); !finished && (millis() - waitStart < uploadWaitTimeoutMs);) {
+			finished = (xSemaphoreTake(explorerFileUploadFinished, pdMS_TO_TICKS(500)) == pdTRUE);
+			esp_task_wdt_reset();
+		}
+		if (!finished) {
 			// timeout, something went wrong
 			Log_Println(webTxCanceled, LOGLEVEL_ERROR);
+			handleUploadError(request, 500);
+			return;
+		}
+		if (uploadAborted) {
+			// writing the last chunk failed: the storage task has removed the file, so don't report success
 			handleUploadError(request, 500);
 			return;
 		}
@@ -2144,7 +2231,9 @@ static void explorerHandleFileStorageTask(void *parameter) {
 	System_PauseTasksDuringUpload(true);
 
 	uploadFile = gFSystem.open(filePath, "w", true); // open file with create=true to make sure parent directories are created
-	if (uploadFile) {
+	// only a file this task created/truncated may be removed again on an abort
+	const bool fileOpened = (bool) uploadFile;
+	if (fileOpened) {
 		uploadFile.setBufferSize(chunk_size);
 	} else {
 		Log_Printf(LOGLEVEL_ERROR, "Failed to open file %s for writing!", filePath);
@@ -2215,6 +2304,18 @@ static void explorerHandleFileStorageTask(void *parameter) {
 			}
 			vTaskDelay(portTICK_PERIOD_MS * 2);
 			continue;
+		}
+	}
+	// every exit path ends here: close the file (an abort used to leave it open, leaking a file handle)
+	if (uploadFile) {
+		uploadFile.close();
+	}
+	if (uploadAborted && fileOpened) {
+		// Don't leave a truncated file behind (e.g. a half MP3 that plays until it suddenly stops). If the
+		// open failed, an existing file of that name is still intact and must stay.
+		if (gFSystem.exists(filePath)) {
+			gFSystem.remove(filePath);
+			Log_Printf(LOGLEVEL_NOTICE, "Removed incomplete upload %s", filePath);
 		}
 	}
 	free(parameter);
