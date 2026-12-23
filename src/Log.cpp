@@ -8,9 +8,18 @@
 
 static LogRingBuffer *Log_RingBuffer = NULL;
 
+// LogRingBuffer has no locking, but it is written by tasks on both cores and read by the web server: two
+// tasks at the end of the buffer could write past it, into the heap. If the lock can't be taken in time,
+// the message only goes to the serial console.
+static SemaphoreHandle_t Log_Mutex = NULL;
+static bool Log_Lock(void) {
+	return xSemaphoreTake(Log_Mutex, pdMS_TO_TICKS(20)) == pdTRUE;
+}
+
 void Log_Init(void) {
 	Serial.begin(115200);
 	Log_RingBuffer = new LogRingBuffer();
+	Log_Mutex = xSemaphoreCreateMutex();
 }
 
 String getLoglevel(const uint8_t logLevel) {
@@ -39,24 +48,30 @@ void Log_Println(const char *_logBuffer, const uint8_t _minLogLevel) {
 		const String sLogLevel = getLoglevel(_minLogLevel);
 		Serial.printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
 		Serial.println(_logBuffer);
-		Log_RingBuffer->printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
-		Log_RingBuffer->println(_logBuffer);
+		if (Log_Lock()) {
+			Log_RingBuffer->printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
+			Log_RingBuffer->println(_logBuffer);
+			xSemaphoreGive(Log_Mutex);
+		}
 	}
 }
 
 /* Wrapper-function for serial-logging (without newline) */
 void Log_Print(const char *_logBuffer, const uint8_t _minLogLevel, bool printTimestamp) {
 	if (SERIAL_LOGLEVEL >= _minLogLevel) {
+		const uint32_t ctime = millis();
+		const String sLogLevel = getLoglevel(_minLogLevel);
 		if (printTimestamp) {
-			uint32_t ctime = millis();
-			const String sLogLevel = getLoglevel(_minLogLevel);
 			Serial.printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
-			Serial.print(_logBuffer);
-			Log_RingBuffer->printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
-		} else {
-			Serial.print(_logBuffer);
 		}
-		Log_RingBuffer->print(_logBuffer);
+		Serial.print(_logBuffer);
+		if (Log_Lock()) {
+			if (printTimestamp) {
+				Log_RingBuffer->printf("%s [%" PRIu32 "] ", sLogLevel.c_str(), ctime);
+			}
+			Log_RingBuffer->print(_logBuffer);
+			xSemaphoreGive(Log_Mutex);
+		}
 	}
 }
 
@@ -83,5 +98,10 @@ int Log_Printf(const uint8_t _minLogLevel, const char *format, ...) {
 }
 
 String Log_GetRingBuffer(void) {
-	return Log_RingBuffer->get();
+	String logString;
+	if (Log_Lock()) {
+		logString = Log_RingBuffer->get();
+		xSemaphoreGive(Log_Mutex);
+	}
+	return logString;
 }
