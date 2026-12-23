@@ -39,7 +39,13 @@ static constexpr uint32_t SCAN_TIMEOUT_GUARD_MS = 2000u;
 static constexpr size_t AUDIO_SOURCE_RINGBUFFER_SIZE = 262144; // 256KB
 
 BluetoothA2DPSink *a2dp_sink;
-BluetoothA2DPSource *a2dp_source;
+// The library remembers a sink (for the reconnect after a restart, and as the target of disconnect()) only if
+// its own scan found it, not after connect_to(). Make the setter accessible to do that for every connection.
+class BluetoothSource : public BluetoothA2DPSource {
+public:
+	using BluetoothA2DPSource::set_last_connection;
+};
+BluetoothSource *a2dp_source;
 std::vector<ScannedBluetoothDevice> scannedDevices;
 static std::atomic<bool> scanInProgress = false;
 static uint32_t scanStartTimestamp = 0;
@@ -466,6 +472,7 @@ void connection_state_changed(esp_a2d_connection_state_t state, void *ptr) {
 			portEXIT_CRITICAL(&cachedPeerAddressMux);
 
 			if (isValidBdAddr(peerAddress)) {
+				a2dp_source->set_last_connection(peerAddress); // writes to NVS only if it changed
 				Log_Printf(LOGLEVEL_INFO, "Bluetooth => connected, cached peer: %02X:%02X:%02X:%02X:%02X:%02X",
 					peerAddress[0], peerAddress[1], peerAddress[2],
 					peerAddress[3], peerAddress[4], peerAddress[5]);
@@ -1128,7 +1135,7 @@ void Bluetooth_Init(void) {
 	} else if (System_GetOperationMode() == OPMODE_BLUETOOTH_SOURCE) {
 		audioSourceRingBuffer = nullptr;
 
-		a2dp_source = new BluetoothA2DPSource();
+		a2dp_source = new BluetoothSource();
 		if (!a2dp_source) {
 			Log_Println("Failed to create BluetoothA2DPSource object!", LOGLEVEL_ERROR);
 			return;
@@ -1168,6 +1175,16 @@ void Bluetooth_Exit(void) {
 		}
 		if (a2dp_source) {
 			Log_Println("shutdown Bluetooth source..", LOGLEVEL_NOTICE);
+			// Close the connection properly. If the box just vanishes, the headset has to wait for a timeout, and
+			// may switch itself off instead of being ready when the box comes back. No callback: audio is gone already.
+			a2dp_source->set_on_connection_state_changed(nullptr);
+			if (a2dp_source->is_connected()) {
+				a2dp_source->disconnect();
+				const uint32_t start = millis();
+				while (a2dp_source->get_connection_state() != ESP_A2D_CONNECTION_STATE_DISCONNECTED && (millis() - start) < 1000) {
+					vTaskDelay(pdMS_TO_TICKS(10));
+				}
+			}
 			a2dp_source = nullptr; // abandon, do NOT delete or call end()
 		}
 		portENTER_CRITICAL(&cachedPeerAddressMux);
