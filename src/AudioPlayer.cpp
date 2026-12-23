@@ -572,8 +572,9 @@ void AudioPlayer_Init(void) {
 	AudioPlayer_CurrentVolume = std::max(AudioPlayer_GetInitVolume(), AudioPlayer_GetMinVolume());
 	// DMA-settings must be adjusted before setting the pinout
 	if (System_GetOperationMode() == OPMODE_BLUETOOTH_SOURCE || System_GetOperationMode() == OPMODE_BLUETOOTH_SINK) {
-		// 8 x 192 frames x 2ch x 32 bit = 12 KB DMA (default 16 x 256 = 32 KB), keeps internal heap for BT
-		audio->settings.DMA_DESC_NUM = 8;
+		// 16 (default) x 192 frames x 2ch x 32 bit = 24 KB DMA (default 16 x 256 = 32 KB), keeps internal heap for BT.
+		// Don't go lower: the buffer (70 ms) also sets the pace for BT and must outlast the decoding of a FLAC block
+		// (up to ~55 ms), or playback falls behind and stutters.
 		audio->settings.DMA_FRAME_NUM = 192;
 	} else {
 		// just use default-values
@@ -604,6 +605,16 @@ void AudioPlayer_Init(void) {
 	// ESPuino never reads the audio library's VU level, so skip its per-sample computation entirely
 	// (frees CPU on the shared core -- see AudioPlayer_ApplyTone() and forum thread #4675).
 	audio->settings.VU_LEVEL = false;
+
+	// Volume/mute fade: number of 50 ms steps (1 = fast ... 100 = slow, lib default 10 = 0.5 s)
+	audio->settings.VOL_FADING_SPEED = 3;
+
+	// Webstreams: the lib defaults are 250 ms to connect via http, too short for a weak WiFi, and refusing
+	// https stations whose certificate can't be verified. Keep it like it was before v4.0.1n.
+	audio->setConnectionTimeout(3000, 5000);
+	Audio::RequestPolicy requestPolicy = Audio::POLICY_CURRENT;
+	requestPolicy.certCheck = Audio::CertCheck::NONE;
+	audio->setRequestPolicy(requestPolicy);
 
 	audio->audio_info_callback = Audio_InfoCallback;
 }
