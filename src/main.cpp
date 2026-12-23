@@ -240,7 +240,17 @@ void loop() {
 
 	if (gPrefsSettings.getBool("playLastOnBoot", false)) {
 		recoverBootCountFromNvs();
-		recoverLastRfidPlayedFromNvs();
+		// The startup sound goes first, the last card follows as soon as it is through. A card applied
+		// in the meantime wins over both, so there is nothing left to restore then.
+		static bool waitedForStartupSound = false;
+		if (AudioPlayer_IsStartupSoundPending()) {
+			waitedForStartupSound = true;
+		} else {
+			if (waitedForStartupSound && gPlayProperties.playMode != NO_PLAYLIST) {
+				recoverLastRfid = false;
+			}
+			recoverLastRfidPlayedFromNvs();
+		}
 	}
 
 	IrReceiver_Cyclic();

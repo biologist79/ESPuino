@@ -124,7 +124,11 @@ void AudioPlayer_SetupVolumeAndAmps(void);
 // announcement runs nothing about it is reported to the web interface or MQTT -- from the outside the
 // interruption is invisible. Returns false (and changes nothing) when there is nothing to interrupt,
 // the file is missing, or it cannot be opened. Call from the main loop task, like AudioPlayer_Cyclic().
-bool AudioPlayer_PlayAnnouncement(const char *path);
+// With standalone set it is the other way round: the file is only played while the player is idle, and
+// when it has finished the player simply is idle again (used for the startup sound).
+bool AudioPlayer_PlayAnnouncement(const char *path, const bool standalone = false);
+// True while the startup sound still has to be played or is playing.
+bool AudioPlayer_IsStartupSoundPending(void);
 bool Audio_Detect_Mode_HP(bool _state);
 void Audio_setTitle(const char *format, ...);
 time_t AudioPlayer_GetPlayTimeSinceStart(void);

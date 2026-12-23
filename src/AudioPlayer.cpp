@@ -179,9 +179,12 @@ uint32_t AudioPlayer_LastPlaytimeStatsTimestamp = 0u;
 // only thing that has to be remembered is the position inside the interrupted track.
 static uint32_t AudioPlayer_announcementResumePos = 0; // seconds into the interrupted track
 static uint32_t AudioPlayer_announcementStartedAt = 0; // millis() when it started, for the watchdog
+static bool AudioPlayer_announcementStandalone = false; // played while idle: nothing to return to afterwards
 // Backstop in case evt_eof never arrives (a file that opens but decodes to nothing): without it the
 // music would stay silent forever, which is worse than a crash because nothing points at the cause.
 static constexpr uint32_t announcementTimeoutMs = 30000;
+// Startup sound: a standalone announcement that is played once after boot (see AudioPlayer_StartupSoundHandler).
+static bool AudioPlayer_startupSoundDue = false;
 
 static uint32_t AudioPlayer_resumeSeekPendingSecs = 0; // deferred resume-seek target (seconds); 0 = none pending (declared early: used by the audio_info evt_bitrate callback above AudioPlayer_Loop)
 Playlist *newPlayList = nullptr;
@@ -210,6 +213,7 @@ void AudioPlayer_ArmRfidResetOnIdle(void) {
 }
 
 static void AudioPlayer_HeadphoneVolumeManager(void);
+static void AudioPlayer_StartupSoundHandler(void);
 static std::optional<Playlist *> AudioPlayer_ReturnPlaylistFromWebstream(const char *_webUrl);
 static bool AudioPlayer_ArrSortHelper_strcmp(const char *a, const char *b);
 static bool AudioPlayer_ArrSortHelper_strnatcmp(const char *a, const char *b);
@@ -561,6 +565,8 @@ void AudioPlayer_Init(void) {
 		Log_Println("pauseIfRfidRemoved is enabled -> deactivate dontAcceptRfidTwice", LOGLEVEL_NOTICE);
 		gPlayProperties.dontAcceptRfidTwice = false;
 	}
+	// Due once per boot, and only where ESPuino drives the decoder itself. Off by default.
+	AudioPlayer_startupSoundDue = gPrefsSettings.getBool("startSound", false) && (System_GetOperationMode() == OPMODE_NORMAL);
 
 #ifdef I2S_COMM_FMT_LSB_ENABLE
 	audio->setI2SCommFMT_LSB(true);
@@ -633,6 +639,7 @@ void AudioPlayer_Cyclic(void) {
 	}
 
 	AudioPlayer_HeadphoneVolumeManager();
+	AudioPlayer_StartupSoundHandler();
 	if ((millis() - lastPlayingTimestamp >= 1000) && gPlayProperties.playMode != NO_PLAYLIST && gPlayProperties.playMode != PLAYLIST_BUSY && !gPlayProperties.pausePlay) {
 		// audio is playing, update the playtime since start
 		lastPlayingTimestamp = millis();
@@ -814,7 +821,7 @@ void Audio_setTitle(const char *format, ...) {
 // Interrupts playback with a single local file and returns to the exact position afterwards; see
 // AudioPlayer.h. Everything the outside world reads -- title, position, progress -- is frozen for the
 // duration, and the playlist is never touched, so the interruption leaves no trace anywhere.
-bool AudioPlayer_PlayAnnouncement(const char *path) {
+bool AudioPlayer_PlayAnnouncement(const char *path, const bool standalone) {
 	if (audio == nullptr || path == nullptr || path[0] == '\0' || gPlayProperties.announcementActive) {
 		return false;
 	}
@@ -823,13 +830,15 @@ bool AudioPlayer_PlayAnnouncement(const char *path) {
 	// listening -- and the user is left searching. Still evaluated before stopSong(), so a missing file
 	// never costs the listener a gap of silence either.
 	if (!gFSystem.exists(path)) {
-		Log_Printf(LOGLEVEL_ERROR, announcementFileMissing, path);
+		Log_Printf(LOGLEVEL_ERROR, standalone ? startupSoundFileMissing : announcementFileMissing, path);
 		System_IndicateError();
 		return false;
 	}
 	// Only interrupt something that is actually playing. Idle or paused there is nothing to return to,
-	// and in Bluetooth-sink mode ESPuino does not drive the decoder at all.
-	if (gPlayProperties.playMode == NO_PLAYLIST || gPlayProperties.playlistFinished || gPlayProperties.pausePlay) {
+	// and in Bluetooth-sink mode ESPuino does not drive the decoder at all. A standalone announcement
+	// is the opposite case: it must not interrupt anything, so it only plays while the player is idle.
+	const bool idle = (gPlayProperties.playMode == NO_PLAYLIST);
+	if (standalone ? !idle : (idle || gPlayProperties.playlistFinished || gPlayProperties.pausePlay)) {
 		return false;
 	}
 	if (System_GetOperationMode() != OPMODE_NORMAL) {
@@ -838,18 +847,46 @@ bool AudioPlayer_PlayAnnouncement(const char *path) {
 
 	AudioPlayer_announcementResumePos = audio->stopSong(); // stops the decoder and yields the position
 	AudioPlayer_announcementStartedAt = millis();
+	AudioPlayer_announcementStandalone = standalone;
 	gPlayProperties.announcementActive = true;
 
 	if (!audio->connecttoFS(gFSystem, gFSystem.rawPath(path).c_str())) {
 		// Nothing is playing now, so evt_eof would never arrive on its own. Hand it to the loop, which
 		// takes the announcement branch and puts the interrupted track straight back on.
-		Log_Printf(LOGLEVEL_ERROR, announcementFailed, path);
+		Log_Printf(LOGLEVEL_ERROR, standalone ? startupSoundFailed : announcementFailed, path);
 		System_IndicateError();
 		gPlayProperties.trackFinished = true;
 		return false;
 	}
 	Log_Printf(LOGLEVEL_NOTICE, announcementPlaying, path);
 	return true;
+}
+
+bool AudioPlayer_IsStartupSoundPending(void) {
+	return AudioPlayer_startupSoundDue || (gPlayProperties.announcementActive && AudioPlayer_announcementStandalone);
+}
+
+// Plays the startup sound once after boot, as a standalone announcement: nothing about it reaches the
+// web interface or MQTT, a card applied meanwhile supersedes it, and a card that got in first keeps it
+// from starting at all. A missing file only logs an error.
+static void AudioPlayer_StartupSoundHandler(void) {
+	if (!AudioPlayer_startupSoundDue) {
+		return;
+	}
+#ifdef HEADPHONE_ADJUST_ENABLE
+	// Right after boot the amplifiers may still be set for the wrong output: AudioPlayer_HeadphoneVolumeManager()
+	// corrects that no earlier than the debounce interval, and anything played before would be silent.
+	// So wait until the detection has settled; the upper bound only keeps a flickering contact from
+	// holding back the sound (and with it playLastOnBoot) forever.
+	constexpr uint32_t latestStartMs = 10000;
+	const bool settled = (AudioPlayer_HeadphoneLastDetectionState == Audio_Detect_Mode_HP(Port_Read(HP_DETECT))) && (millis() - AudioPlayer_HeadphoneLastDetectionTimestamp >= headphoneLastDetectionDebounce);
+	if (!settled && millis() < latestStartMs) {
+		return;
+	}
+#endif
+	AudioPlayer_startupSoundDue = false;
+	const String startupFile = gPrefsSettings.getString("startSoundFile", "");
+	AudioPlayer_PlayAnnouncement(startupFile.c_str(), true);
 }
 
 // Set maxVolume depending on headphone-adjustment is enabled and headphone is/is not connected
@@ -956,7 +993,7 @@ void AudioPlayer_Loop() {
 	}
 
 	if (gPlayProperties.announcementActive && (millis() - AudioPlayer_announcementStartedAt) > announcementTimeoutMs) {
-		Log_Println(announcementTimeout, LOGLEVEL_ERROR);
+		Log_Println(AudioPlayer_announcementStandalone ? startupSoundTimeout : announcementTimeout, LOGLEVEL_ERROR);
 		System_IndicateError();
 		gPlayProperties.trackFinished = true; // handed to the branch below, which restores playback
 	}
@@ -1001,6 +1038,12 @@ void AudioPlayer_Loop() {
 		if (gPlayProperties.trackFinished && gPlayProperties.announcementActive) {
 			gPlayProperties.trackFinished = false;
 			gPlayProperties.announcementActive = false;
+			if (AudioPlayer_announcementStandalone) {
+				// Nothing was interrupted, so there is nothing to re-open: the player is idle again.
+				// stopSong() is for the watchdog above, which gets here with the decoder still running.
+				audio->stopSong();
+				return;
+			}
 			// Execution continues into the regular track-open path at the end of this block:
 			// currentTrackNumber was never touched, so it re-opens the very same track, and
 			// startAtFilePos seeks back into it through the normal resume machinery (including the

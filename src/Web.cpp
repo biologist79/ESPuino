@@ -797,6 +797,13 @@ WebsocketCodeType JSONToSettings(JsonObject doc) {
 			gPlayProperties.savePosIntervalSecs = generalObj["savePosInterval"].as<uint16_t>(); // apply live, no reboot needed
 		}
 		success = success && (gPrefsSettings.putBool("playLastOnBoot", generalObj["playLastRfidOnReboot"].as<bool>()) != 0);
+		if (generalObj["startupSound"].is<bool>()) {
+			// Guard as above: an older cached GUI page doesn't send these fields. The path is kept out of
+			// the success chain because putString() returns strlen(), so clearing it would look like an error.
+			success = success && (gPrefsSettings.putBool("startSound", generalObj["startupSound"].as<bool>()) != 0);
+			const char *startupSoundFile = generalObj["startupSoundFile"].as<const char *>();
+			gPrefsSettings.putString("startSoundFile", startupSoundFile ? startupSoundFile : "");
+		}
 		success = success && (gPrefsSettings.putBool("pauseRfidRem", generalObj["pauseIfRfidRemoved"].as<bool>()) != 0);
 		success = success && (gPrefsSettings.putBool("dAccRfidTwice", generalObj["dontAcceptRfidTwice"].as<bool>()) != 0);
 		success = success && (gPrefsSettings.putBool("p2pSameRfid", generalObj["resumeOnSameRfid"].as<bool>()) != 0);
@@ -1281,6 +1288,8 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		generalObj["savePosRfidChge"].set(gPrefsSettings.getBool("savePosRfidChge", false)); // SAVE_PLAYPOS_WHEN_RFID_CHANGE
 		generalObj["savePosInterval"].set(gPrefsSettings.getUShort("savePosIntv", 0)); // SAVE_PLAYPOS_INTERVAL (periodic checkpoint seconds, 0 = off)
 		generalObj["playLastRfidOnReboot"].set(gPrefsSettings.getBool("playLastOnBoot", false)); // PLAY_LAST_RFID_AFTER_REBOOT
+		generalObj["startupSound"].set(gPrefsSettings.getBool("startSound", false)); // startup sound
+		generalObj["startupSoundFile"].set(gPrefsSettings.getString("startSoundFile", ""));
 		generalObj["pauseIfRfidRemoved"].set(gPrefsSettings.getBool("pauseRfidRem", false)); // PAUSE_WHEN_RFID_REMOVED
 		generalObj["dontAcceptRfidTwice"].set(gPrefsSettings.getBool("dAccRfidTwice", false)); // DONT_ACCEPT_SAME_RFID_TWICE
 		generalObj["resumeOnSameRfid"].set(gPrefsSettings.getBool("p2pSameRfid", false)); // RESUME_ON_SAME_RFID
@@ -1463,6 +1472,8 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		genSettings["savePosRfidChge"].set(false); // SAVE_PLAYPOS_WHEN_RFID_CHANGE
 		genSettings["savePosInterval"].set(0); // SAVE_PLAYPOS_INTERVAL (periodic checkpoint seconds, 0 = off)
 		genSettings["playLastRfidOnReboot"].set(false); // PLAY_LAST_RFID_AFTER_REBOOT
+		genSettings["startupSound"].set(false); // startup sound
+		genSettings["startupSoundFile"].set("");
 		genSettings["pauseIfRfidRemoved"].set(false); // PAUSE_WHEN_RFID_REMOVED
 		genSettings["dontAcceptRfidTwice"].set(false); // DONT_ACCEPT_SAME_RFID_TWICE
 		genSettings["resumeOnSameRfid"].set(false); // RESUME_ON_SAME_RFID
