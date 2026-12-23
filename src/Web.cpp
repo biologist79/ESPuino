@@ -1843,7 +1843,8 @@ void handlePostOperationMode(AsyncWebServerRequest *request, JsonVariant &json) 
 	const JsonObject &jsonObj = json.as<JsonObject>();
 	if (jsonObj["mode"].is<uint8_t>()) {
 		uint8_t mode = jsonObj["mode"].as<uint8_t>();
-		System_SetOperationMode(mode);
+		// A changed mode restarts the box, so set it once the response is delivered: send() only queues it
+		request->onDisconnect([mode]() { System_SetOperationMode(mode); });
 		request->send(200);
 	} else {
 		request->send(400, "text/plain; charset=utf-8", "missing 'mode' parameter");
