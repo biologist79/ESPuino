@@ -194,15 +194,18 @@ static bool AudioPlayer_WasPausedBeforeUpload = false; // remember pre-upload pa
 // the TCP window and keeps it full: that slows down every other transfer (a web upload ran at 130 instead
 // of 700 kB/s), and on resume the player first plays the seconds buffered before the pause, then stalls
 // until the library gives up on the dead connection and reconnects (~30 s). A live stream can't be
-// resumed where it was paused anyway, so close it on pause and connect anew on resume. Both are done in
-// AudioPlayer_Cyclic(), as the upload start/end notifications come from the web server's tasks.
+// resumed where it was paused anyway, so close it on pause and connect anew on resume. A file played via
+// http (e.g. a podcast) continues at its old position, if the server supports range requests. All of that is
+// done in AudioPlayer_Cyclic(), as the upload start/end notifications come from the web server's tasks.
 static std::atomic<bool> AudioPlayer_WebstreamClosePending {false};
 static std::atomic<bool> AudioPlayer_WebstreamReconnectPending {false};
+static uint32_t AudioPlayer_WebstreamResumeFilePos = 0; // where to continue a file after the reconnect (bytes); 0 = nothing to do
 
 static void AudioPlayer_PauseAudio(void) {
 	if (gPlayProperties.isWebstream) {
-		AudioPlayer_WebstreamReconnectPending = false;
-		AudioPlayer_WebstreamClosePending = true;
+		if (!AudioPlayer_WebstreamReconnectPending.exchange(false)) { // otherwise it is still closed
+			AudioPlayer_WebstreamClosePending = true;
+		}
 	} else {
 		audio->pauseResume();
 	}
@@ -210,8 +213,9 @@ static void AudioPlayer_PauseAudio(void) {
 
 static void AudioPlayer_ResumeAudio(void) {
 	if (gPlayProperties.isWebstream) {
-		AudioPlayer_WebstreamClosePending = false;
-		AudioPlayer_WebstreamReconnectPending = true;
+		if (!AudioPlayer_WebstreamClosePending.exchange(false)) { // otherwise it is still playing
+			AudioPlayer_WebstreamReconnectPending = true;
+		}
 	} else {
 		audio->pauseResume();
 	}
@@ -219,6 +223,10 @@ static void AudioPlayer_ResumeAudio(void) {
 
 static void AudioPlayer_HandleWebstreamPause(void) {
 	if (AudioPlayer_WebstreamClosePending.exchange(false)) {
+		// Only files have a duration. Keep the old position if the jump to it is still pending.
+		if (AudioPlayer_WebstreamResumeFilePos == 0 && audio->getAudioFileDuration() > 0) {
+			AudioPlayer_WebstreamResumeFilePos = audio->getAudioFilePosition();
+		}
 		audio->stopSong();
 	}
 	if (AudioPlayer_WebstreamReconnectPending.exchange(false)) {
@@ -229,6 +237,13 @@ static void AudioPlayer_HandleWebstreamPause(void) {
 				gPlayProperties.trackFinished = true;
 			}
 		}
+	}
+	// The library can only jump once the file is playing (position > 0) and its bitrate and duration are known
+	if (AudioPlayer_WebstreamResumeFilePos > 0 && audio->isRunning() && audio->getBitRate() > 0 && audio->getAudioFileDuration() > 0 && audio->getAudioFilePosition() > 0) {
+		if (!audio->setAudioFilePosition(AudioPlayer_WebstreamResumeFilePos)) {
+			Log_Println("Webstream: can't continue at the old position", LOGLEVEL_NOTICE);
+		}
+		AudioPlayer_WebstreamResumeFilePos = 0;
 	}
 }
 static bool gResetOldRfidOnIdle = false; // release the "don't accept same rfid twice"-lock on next idle-state
@@ -1231,6 +1246,7 @@ void AudioPlayer_Loop() {
 						}
 						audio->stopSong();
 						AudioPlayer_WebstreamReconnectPending = false; // the track is started anew right here
+						AudioPlayer_WebstreamResumeFilePos = 0;
 						Led_Indicate(LedIndicatorType::Rewind);
 						String pathToTrack = gFSystem.rawPath(gPlayProperties.playlist->at(gPlayProperties.currentTrackNumber));
 						audioReturnCode = audio->connecttoFS(gFSystem, pathToTrack.c_str());
@@ -1387,6 +1403,7 @@ void AudioPlayer_Loop() {
 
 		// A track is started below, so a reconnect requested by a resume in the same pass is moot
 		AudioPlayer_WebstreamReconnectPending = false;
+		AudioPlayer_WebstreamResumeFilePos = 0;
 		if (!strncmp("http", gPlayProperties.playlist->at(gPlayProperties.currentTrackNumber), 4)) {
 			gPlayProperties.isWebstream = true;
 		} else {
