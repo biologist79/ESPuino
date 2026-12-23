@@ -60,7 +60,16 @@ static bool Mqtt_Enabled = false;
 #ifdef MQTT_ENABLE
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data);
 static void Mqtt_ClientCallback(const char *topic_buf, uint32_t topic_length, const char *payload_buf, uint32_t payload_length);
-const char *Mqtt_GetStateTopic(const char *topic);
+// Returned by value: topics are built from several tasks at once (main loop, MQTT event task, web
+// server). With a shared static buffer one of them could get the other's topic, e.g. the subscriptions
+// at connect raced the main loop publishing sleep_timer_state, and the box subscribed to its own state
+// topic instead of one of its command topics.
+struct MqttTopic {
+	char str[MQTT_TOPIC_MAX_LENGTH];
+	operator const char *() const { return str; }
+};
+static MqttTopic Mqtt_GetStateTopic(const char *topic);
+static MqttTopic Mqtt_GetCommandTopic(const char *topic);
 #endif
 
 void Mqtt_Init() {
@@ -179,11 +188,10 @@ void Mqtt_Init() {
 			mqtt_cfg.credentials.authentication.password = gMqttPassword.c_str();
 		}
 		// Last will: if the connection drops without a clean shutdown (power cut, crash, out of WiFi range),
-		// the broker publishes "Offline" on topicState itself, once the keepalive has run out. Own buffer, as
-		// Mqtt_GetStateTopic() returns a static one that the next call overwrites.
-		static char lastWillTopic[MQTT_TOPIC_MAX_LENGTH];
-		strncpy(lastWillTopic, Mqtt_GetStateTopic(topicState), sizeof(lastWillTopic) - 1);
-		lastWillTopic[sizeof(lastWillTopic) - 1] = '\0';
+		// the broker publishes "Offline" on topicState itself, once the keepalive has run out. Static, as the
+		// client keeps the pointer.
+		static MqttTopic lastWillTopic;
+		lastWillTopic = Mqtt_GetStateTopic(topicState);
 		mqtt_cfg.session.last_will.topic = lastWillTopic;
 		mqtt_cfg.session.last_will.msg = "Offline";
 		mqtt_cfg.session.last_will.qos = 0;
@@ -219,8 +227,9 @@ void Mqtt_OnWifiConnected(void) {
 }
 
 #ifdef MQTT_ENABLE
-const char *Mqtt_GetTopic(const char *topic, bool isStateTopic) {
-	static char out_string[MQTT_TOPIC_MAX_LENGTH]; // Static buffer to hold the result
+static MqttTopic Mqtt_GetTopic(const char *topic, bool isStateTopic) {
+	MqttTopic result;
+	char *out_string = result.str;
 
 	// Build the topic string with schema: base_topic/device_id/keyword[/set]
 	if (gBaseTopic.length() > 0) {
@@ -237,13 +246,13 @@ const char *Mqtt_GetTopic(const char *topic, bool isStateTopic) {
 		}
 	}
 
-	return out_string; // Return the static buffer
+	return result;
 }
 
-const char *Mqtt_GetStateTopic(const char *topic) {
+static MqttTopic Mqtt_GetStateTopic(const char *topic) {
 	return Mqtt_GetTopic(topic, true);
 }
-const char *Mqtt_GetCommandTopic(const char *topic) {
+static MqttTopic Mqtt_GetCommandTopic(const char *topic) {
 	return Mqtt_GetTopic(topic, false);
 }
 #endif

@@ -238,7 +238,8 @@ void loop() {
 	System_Cyclic();
 	Rfid_PreferenceLookupHandler();
 
-	if (gPrefsSettings.getBool("playLastOnBoot", false)) {
+	static const bool playLastOnBoot = gPrefsSettings.getBool("playLastOnBoot", false);
+	if (playLastOnBoot) {
 		recoverBootCountFromNvs();
 		recoverLastRfidPlayedFromNvs();
 	}

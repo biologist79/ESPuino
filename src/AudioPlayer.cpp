@@ -189,6 +189,63 @@ bool newPlayListAvailable = false;
 
 static bool AudioPlayer_UploadActive = false;
 static bool AudioPlayer_WasPausedBeforeUpload = false; // remember pre-upload pause state
+
+// A paused webstream must not keep its connection. Nobody reads from it any more, so the station fills
+// the TCP window and keeps it full: that slows down every other transfer (a web upload ran at 130 instead
+// of 700 kB/s), and on resume the player first plays the seconds buffered before the pause, then stalls
+// until the library gives up on the dead connection and reconnects (~30 s). A live stream can't be
+// resumed where it was paused anyway, so close it on pause and connect anew on resume. A file played via
+// http (e.g. a podcast) continues at its old position, if the server supports range requests. All of that is
+// done in AudioPlayer_Cyclic(), as the upload start/end notifications come from the web server's tasks.
+static std::atomic<bool> AudioPlayer_WebstreamClosePending {false};
+static std::atomic<bool> AudioPlayer_WebstreamReconnectPending {false};
+static uint32_t AudioPlayer_WebstreamResumeFilePos = 0; // where to continue a file after the reconnect (bytes); 0 = nothing to do
+
+static void AudioPlayer_PauseAudio(void) {
+	if (gPlayProperties.isWebstream) {
+		if (!AudioPlayer_WebstreamReconnectPending.exchange(false)) { // otherwise it is still closed
+			AudioPlayer_WebstreamClosePending = true;
+		}
+	} else {
+		audio->pauseResume();
+	}
+}
+
+static void AudioPlayer_ResumeAudio(void) {
+	if (gPlayProperties.isWebstream) {
+		if (!AudioPlayer_WebstreamClosePending.exchange(false)) { // otherwise it is still playing
+			AudioPlayer_WebstreamReconnectPending = true;
+		}
+	} else {
+		audio->pauseResume();
+	}
+}
+
+static void AudioPlayer_HandleWebstreamPause(void) {
+	if (AudioPlayer_WebstreamClosePending.exchange(false)) {
+		// Only files have a duration. Keep the old position if the jump to it is still pending.
+		if (AudioPlayer_WebstreamResumeFilePos == 0 && audio->getAudioFileDuration() > 0) {
+			AudioPlayer_WebstreamResumeFilePos = audio->getAudioFilePosition();
+		}
+		audio->stopSong();
+	}
+	if (AudioPlayer_WebstreamReconnectPending.exchange(false)) {
+		const bool active = gPlayProperties.playMode != NO_PLAYLIST && gPlayProperties.playMode != PLAYLIST_BUSY && !gPlayProperties.playlistFinished;
+		if (active && gPlayProperties.isWebstream && gPlayProperties.playlist && gPlayProperties.currentTrackNumber < gPlayProperties.playlist->size()) {
+			if (!audio->connecttohost(gPlayProperties.playlist->at(gPlayProperties.currentTrackNumber))) {
+				System_IndicateError();
+				gPlayProperties.trackFinished = true;
+			}
+		}
+	}
+	// The library can only jump once the file is playing (position > 0) and its bitrate and duration are known
+	if (AudioPlayer_WebstreamResumeFilePos > 0 && audio->isRunning() && audio->getBitRate() > 0 && audio->getAudioFileDuration() > 0 && audio->getAudioFilePosition() > 0) {
+		if (!audio->setAudioFilePosition(AudioPlayer_WebstreamResumeFilePos)) {
+			Log_Println("Webstream: can't continue at the old position", LOGLEVEL_NOTICE);
+		}
+		AudioPlayer_WebstreamResumeFilePos = 0;
+	}
+}
 static bool gResetOldRfidOnIdle = false; // release the "don't accept same rfid twice"-lock on next idle-state
 
 // Remember an RFID-tag whose webstream could not be started because WiFi is not (yet) connected, so it can
@@ -228,7 +285,7 @@ void AudioPlayer_NotifyUploadStart(void) {
 	AudioPlayer_UploadActive = true;
 	if (!gPlayProperties.pausePlay && gPlayProperties.playMode != NO_PLAYLIST && gPlayProperties.playMode != PLAYLIST_BUSY) {
 		AudioPlayer_WasPausedBeforeUpload = false;
-		audio->pauseResume();
+		AudioPlayer_PauseAudio();
 	} else {
 		AudioPlayer_WasPausedBeforeUpload = true; // was already paused / idle
 	}
@@ -239,7 +296,7 @@ void AudioPlayer_NotifyUploadEnd(void) {
 		return;
 	}
 	if (!AudioPlayer_WasPausedBeforeUpload) {
-		audio->pauseResume();
+		AudioPlayer_ResumeAudio();
 	}
 	AudioPlayer_UploadActive = false;
 }
@@ -572,8 +629,9 @@ void AudioPlayer_Init(void) {
 	AudioPlayer_CurrentVolume = std::max(AudioPlayer_GetInitVolume(), AudioPlayer_GetMinVolume());
 	// DMA-settings must be adjusted before setting the pinout
 	if (System_GetOperationMode() == OPMODE_BLUETOOTH_SOURCE || System_GetOperationMode() == OPMODE_BLUETOOTH_SINK) {
-		// 8 x 192 frames x 2ch x 32 bit = 12 KB DMA (default 16 x 256 = 32 KB), keeps internal heap for BT
-		audio->settings.DMA_DESC_NUM = 8;
+		// 16 (default) x 192 frames x 2ch x 32 bit = 24 KB DMA (default 16 x 256 = 32 KB), keeps internal heap for BT.
+		// Don't go lower: the buffer (70 ms) also sets the pace for BT and must outlast the decoding of a FLAC block
+		// (up to ~55 ms), or playback falls behind and stutters.
 		audio->settings.DMA_FRAME_NUM = 192;
 	} else {
 		// just use default-values
@@ -605,6 +663,16 @@ void AudioPlayer_Init(void) {
 	// (frees CPU on the shared core -- see AudioPlayer_ApplyTone() and forum thread #4675).
 	audio->settings.VU_LEVEL = false;
 
+	// Volume/mute fade: number of 50 ms steps (1 = fast ... 100 = slow, lib default 10 = 0.5 s)
+	audio->settings.VOL_FADING_SPEED = 3;
+
+	// Webstreams: the lib defaults are 250 ms to connect via http, too short for a weak WiFi, and refusing
+	// https stations whose certificate can't be verified. Keep it like it was before v4.0.1n.
+	audio->setConnectionTimeout(3000, 5000);
+	Audio::RequestPolicy requestPolicy = Audio::POLICY_CURRENT;
+	requestPolicy.certCheck = Audio::CertCheck::NONE;
+	audio->setRequestPolicy(requestPolicy);
+
 	audio->audio_info_callback = Audio_InfoCallback;
 }
 
@@ -628,6 +696,7 @@ static uint32_t AudioPlayer_lastCheckpointTimestamp = 0; // millis() of the last
 static uint32_t AudioPlayer_lastCheckpointPos = 0; // last checkpointed play-position (seconds) for dedup
 
 void AudioPlayer_Cyclic(void) {
+	AudioPlayer_HandleWebstreamPause();
 	if (AudioPlayer_UploadActive) {
 		return;
 	}
@@ -1062,7 +1131,11 @@ void AudioPlayer_Loop() {
 
 			case PAUSEPLAY:
 				trackCommand = NO_ACTION;
-				audio->pauseResume();
+				if (gPlayProperties.pausePlay) {
+					AudioPlayer_ResumeAudio();
+				} else {
+					AudioPlayer_PauseAudio();
+				}
 				if (gPlayProperties.pausePlay) {
 					Log_Println(cmndResumeFromPause, LOGLEVEL_INFO);
 #ifdef MQTT_ENABLE
@@ -1086,7 +1159,7 @@ void AudioPlayer_Loop() {
 			case NEXTTRACK:
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 #ifdef MQTT_ENABLE
 					publishMqtt(topicPausePlay, "play", false);
@@ -1124,7 +1197,7 @@ void AudioPlayer_Loop() {
 			case PREVIOUSTRACK:
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 #ifdef MQTT_ENABLE
 					publishMqtt(topicPausePlay, "play", false);
@@ -1172,6 +1245,8 @@ void AudioPlayer_Loop() {
 							AudioPlayer_NvsRfidWriteWrapper(gPlayProperties.playRfidTag, 0, gPlayProperties.playMode, gPlayProperties.currentTrackNumber);
 						}
 						audio->stopSong();
+						AudioPlayer_WebstreamReconnectPending = false; // the track is started anew right here
+						AudioPlayer_WebstreamResumeFilePos = 0;
 						Led_Indicate(LedIndicatorType::Rewind);
 						String pathToTrack = gFSystem.rawPath(gPlayProperties.playlist->at(gPlayProperties.currentTrackNumber));
 						audioReturnCode = audio->connecttoFS(gFSystem, pathToTrack.c_str());
@@ -1189,7 +1264,7 @@ void AudioPlayer_Loop() {
 			case FIRSTTRACK:
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 #ifdef MQTT_ENABLE
 					publishMqtt(topicPausePlay, "play", false);
@@ -1209,7 +1284,7 @@ void AudioPlayer_Loop() {
 			case LASTTRACK:
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 #ifdef MQTT_ENABLE
 					publishMqtt(topicPausePlay, "play", false);
@@ -1235,7 +1310,7 @@ void AudioPlayer_Loop() {
 			case NEXTFOLDER: // Used for recursive playmodes
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 				}
 				gPlayProperties.jumpToFolderTrack = SdCard_findNextOrPrevDirectoryTrack(*gPlayProperties.playlist, gPlayProperties.currentTrackNumber, SearchDirection::Forward);
@@ -1255,7 +1330,7 @@ void AudioPlayer_Loop() {
 			case PREVIOUSFOLDER: // Used for recursive playmodes
 				trackCommand = NO_ACTION;
 				if (gPlayProperties.pausePlay) {
-					audio->pauseResume();
+					AudioPlayer_ResumeAudio();
 					gPlayProperties.pausePlay = false;
 				}
 
@@ -1326,6 +1401,9 @@ void AudioPlayer_Loop() {
 			}
 		}
 
+		// A track is started below, so a reconnect requested by a resume in the same pass is moot
+		AudioPlayer_WebstreamReconnectPending = false;
+		AudioPlayer_WebstreamResumeFilePos = 0;
 		if (!strncmp("http", gPlayProperties.playlist->at(gPlayProperties.currentTrackNumber), 4)) {
 			gPlayProperties.isWebstream = true;
 		} else {
