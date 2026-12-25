@@ -2,6 +2,7 @@
 
 ## DEV-branch
 
+* 25.12.2026: PN5180: ISO-15693 cards could come back as "phantom card" long after they were removed, which restarted the last playlist. Short or garbled responses are now discarded, and a new ISO-15693 card is only accepted after a second, matching read (forum #5179).
 * 29.11.2026: Hardware: the KiCad and JLCPCB files of the mini4L, the headphone PCB and the rotary encoder baseplate are now published under [Hardware](Hardware) as well. The mini4L JLCPCB files haven't been checked again, see the README there.
 
 ## Version 3.3 (29.11.2026)

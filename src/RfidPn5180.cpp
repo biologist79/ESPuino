@@ -397,6 +397,17 @@ void RfidPn5180_Task(void *parameter) {
 			nfc15693.clearIRQStatus(0xffffffff);
 			// try to read ISO15693 inventory
 			ISO15693ErrorCode rc = nfc15693.getInventory(uid);
+			if (rc == ISO15693_EC_OK && !lastTimeDetected15693) {
+				// No ISO-15693 card is present yet: confirm a new one with a second inventory before
+				// acting on it. A single disturbed read must not start a playlist - it used to bring back
+				// the last card read, long after it had been removed (forum #5179).
+				uint8_t confirmUid[10];
+				nfc15693.clearIRQStatus(0xffffffff);
+				if (nfc15693.getInventory(confirmUid) != ISO15693_EC_OK || memcmp(uid, confirmUid, 8) != 0) {
+					Log_Println("PN5180: unconfirmed ISO-15693 read ignored", LOGLEVEL_DEBUG);
+					rc = EC_NO_CARD;
+				}
+			}
 			if (rc == ISO15693_EC_OK) {
 				if (silentHealActive) {
 					Log_Printf(LOGLEVEL_DEBUG, "PN5180 silent heal recovered ISO-15693 card after %u ms", millis() - silentHealStartMs);
