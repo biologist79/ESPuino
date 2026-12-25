@@ -232,6 +232,9 @@ paths:
                   scanOnStart:
                     type: boolean
                     description: Always scan for Wi-Fi networks on startup.
+                  powerSave:
+                    type: boolean
+                    description: WiFi power-save while idle (default true). Switch off if the webinterface is unreliable.
                   apSSID:
                     type: string
                     description: SSID of the access point ESPuino opens when no known Wi-Fi is available.
@@ -259,6 +262,9 @@ paths:
                   description: 2-32 characters, letters, digits and '-', not starting or ending with '-'.
                 scanOnStart:
                   type: boolean
+                powerSave:
+                  type: boolean
+                  description: WiFi power-save while idle (default true). Switch off if the webinterface is unreliable.
                 apSSID:
                   type: string
                   minLength: 1
@@ -362,6 +368,9 @@ paths:
                         type: integer
                       scanOnStart:
                         type: boolean
+                      powerSave:
+                        type: boolean
+                        description: WiFi power-save while idle (default true). Switch off if the webinterface is unreliable.
                       apSSID:
                         type: string
                       apPasswordSet:
@@ -444,6 +453,9 @@ paths:
                       type: string
                     scanOnStart:
                       type: boolean
+                    powerSave:
+                      type: boolean
+                      description: WiFi power-save while idle (default true). Switch off if the webinterface is unreliable.
                 led:
                   type: object
                   # Include all LED settings properties here

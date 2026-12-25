@@ -191,6 +191,10 @@
 			"enabled": "Start with strongest WiFi",
 			"explanation": "If multiple WiFi networks are configured in ESPuino, or you're running a mesh WiFi, ESPuino won't just join the first configured network it finds while scanning. Instead, it scans all networks and joins the strongest one. Advantage: higher throughput. Disadvantage: takes a bit longer."
 		},
+		"powerSave": {
+			"enabled": "WiFi power saving",
+			"explanation": "While idle, ESPuino puts the WiFi radio into a power-saving mode every now and then. This extends battery life. Some routers handle it badly, though: the webinterface then responds slowly or is unreachable at times. In that case, switch power saving off. Disadvantage: higher power consumption while WiFi is on."
+		},
 		"delete": {
 			"title": "Delete WiFi",
 			"prompt": "Delete saved WiFi \"{{ssid}}\"?"

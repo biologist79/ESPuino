@@ -135,6 +135,8 @@ uint32_t Wlan_GetApTimeoutMinutes(void);
 bool Wlan_SetApTimeoutMinutes(uint32_t);
 bool Wlan_IsConnected(void);
 void Wlan_SetPowerSave(bool enabled);
+bool Wlan_GetPowerSaveEnabled(void);
+bool Wlan_SetPowerSaveEnabled(bool enabled);
 void Wlan_ToggleEnable(void);
 String Wlan_GetIpAddress(void);
 int8_t Wlan_GetRssi(void);

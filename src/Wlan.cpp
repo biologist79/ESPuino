@@ -63,6 +63,9 @@ static volatile uint8_t lastDisconnectReason = 0;
 static String lastAttemptSsid;
 static constexpr const char *nvsFailSsidKey = "wifiFailSsid";
 static constexpr const char *nvsFailReasonKey = "wifiFailReason";
+// WiFi modem power-save while idle (default on). Some routers handle it badly, which makes the
+// webinterface sluggish or unreachable; the user can switch it off then (forum #5179).
+static constexpr const char *nvsPowerSaveKey = "wifiPowerSave";
 
 // Live connection test, runnable while the setup AP stays up (WIFI_AP_STA):
 // the accesspoint page saves credentials, POSTs /wifitest and then polls
@@ -568,6 +571,9 @@ void handleWifiStateConnectionSuccess() {
 	}
 
 	wifiState = WIFI_STATE_CONNECTED;
+	if (!Wlan_GetPowerSaveEnabled()) {
+		Wlan_SetPowerSave(false); // the user switched power-save off: keep the radio awake while connected
+	}
 	Mqtt_OnWifiConnected();
 }
 
@@ -813,6 +819,21 @@ bool Wlan_SetApTimeoutMinutes(uint32_t minutes) {
 	return gPrefsSettings.putUInt("ApTimeout", minutes) != 0;
 }
 
+// Whether WiFi power-save may be used while idle (user setting, default on).
+bool Wlan_GetPowerSaveEnabled() {
+	return gPrefsSettings.getBool(nvsPowerSaveKey, true);
+}
+
+bool Wlan_SetPowerSaveEnabled(bool enabled) {
+	if (gPrefsSettings.putBool(nvsPowerSaveKey, enabled) == 0) {
+		return false;
+	}
+	if (Wlan_IsConnected()) {
+		Wlan_SetPowerSave(enabled); // apply right away, no reconnect needed
+	}
+	return true;
+}
+
 bool Wlan_AddNetworkSettings(const WiFiSettings &settings) {
 	// find the entry if the network already exists
 	auto nvsSetting = getNvsWifiSettings(settings.ssid);
@@ -1028,7 +1049,9 @@ bool Wlan_IsConnected(void) {
 // Enable/disable WiFi modem power-save. Power-save (WIFI_PS_MIN_MODEM, the Arduino default) saves power
 // when idle but inflates latency and cripples TCP throughput - so it is temporarily disabled during
 // bulk transfers (e.g. web-uploads, see System_PauseTasksDuringUpload()) and re-enabled afterwards.
+// Re-enabling is skipped if the user switched power-save off (see Wlan_GetPowerSaveEnabled()).
 void Wlan_SetPowerSave(bool enabled) {
+	enabled = enabled && Wlan_GetPowerSaveEnabled();
 	WiFi.setSleep(enabled);
 	Log_Printf(LOGLEVEL_DEBUG, "WiFi power-save %s", enabled ? "on" : "off");
 }

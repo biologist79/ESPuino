@@ -191,6 +191,10 @@
 			"enabled": "Start mit bestem WLAN",
 			"explanation": "Sind mehrere WLANs in ESPuino konfiguriert oder betreibst du ein Mesh-WLAN, so tritt ESPuino nicht dem ersten konfigurierten WLAN bei, das es beim Scannen findet. Es scannt stattdessen alle WLANs und tritt dem stärksten bei. Vorteil: Höherer Datendurchsatz. Nachteil: Dauert etwas länger."
 		},
+		"powerSave": {
+			"enabled": "WLAN-Stromsparmodus",
+			"explanation": "Im Leerlauf schaltet ESPuino das WLAN-Funkmodul zwischendurch in einen Stromsparmodus. Das verlängert die Akkulaufzeit. Manche Router kommen damit aber schlecht zurecht: Das Webinterface reagiert dann träge oder ist zeitweise nicht erreichbar. Schalte den Stromsparmodus in diesem Fall aus. Nachteil: höherer Stromverbrauch, solange WLAN eingeschaltet ist."
+		},
 		"delete": {
 			"title": "Netzwerk entfernen",
 			"prompt": "Gespeichertes Netzwerk \"{{ssid}}\" wirklich entfernen?"

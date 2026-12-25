@@ -952,6 +952,10 @@ WebsocketCodeType JSONToSettings(JsonObject doc) {
 			Log_Printf(LOGLEVEL_ERROR, webSaveSettingsError, "wifi");
 			return WebsocketCodeType::Error;
 		}
+		if (doc["wifi"]["powerSave"].is<bool>() && !Wlan_SetPowerSaveEnabled(doc["wifi"]["powerSave"].as<bool>())) {
+			Log_Printf(LOGLEVEL_ERROR, webSaveSettingsError, "wifi");
+			return WebsocketCodeType::Error;
+		}
 	}
 	if (doc["led"].is<JsonObject>()) {
 		// Neopixel settings
@@ -1378,6 +1382,7 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		// a true maximum, so published as-is (the MQTT and FTP lengths above are published n-1)
 		wifiObj["maxHostnameLength"].set(hostnameMaxLength);
 		wifiObj["scanOnStart"].set(gPrefsSettings.getBool("ScanWiFiOnStart", false));
+		wifiObj["powerSave"].set(Wlan_GetPowerSaveEnabled());
 		wifiObj["apSSID"] = Wlan_GetApSSID();
 		wifiObj["apPasswordSet"].set(Wlan_GetApPassword().length() > 0); // write-only, see handlePostWiFiConfig()
 		wifiObj["apTimeout"] = Wlan_GetApTimeoutMinutes();
@@ -2815,6 +2820,7 @@ void handleGetWiFiConfig(AsyncWebServerRequest *request) {
 	obj["hostname"] = Wlan_GetHostname();
 	obj["maxHostnameLength"].set(hostnameMaxLength);
 	obj["scanOnStart"].set(scanWifiOnStart);
+	obj["powerSave"].set(Wlan_GetPowerSaveEnabled());
 	obj["apSSID"] = Wlan_GetApSSID();
 	obj["apPasswordSet"].set(Wlan_GetApPassword().length() > 0); // write-only, see handlePostWiFiConfig()
 	obj["apTimeout"] = Wlan_GetApTimeoutMinutes();
@@ -2832,6 +2838,10 @@ void handlePostWiFiConfig(AsyncWebServerRequest *request, JsonVariant &json) {
 	// always perform perform a WiFi scan on startup?
 	if (jsonObj["scanOnStart"].is<bool>()) {
 		gPrefsSettings.putBool("ScanWiFiOnStart", jsonObj["scanOnStart"].as<bool>());
+	}
+	// WiFi power-save while idle (switch off if the webinterface is unreliable)
+	if (jsonObj["powerSave"].is<bool>()) {
+		Wlan_SetPowerSaveEnabled(jsonObj["powerSave"].as<bool>());
 	}
 
 	// hostname

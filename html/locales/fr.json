@@ -191,6 +191,10 @@
 			"enabled": "Démarrer avec le WiFi le plus puissant",
 			"explanation": "Si plusieurs réseaux WiFi sont configurés dans ESPuino, ou si vous exploitez un réseau WiFi maillé (mesh), ESPuino ne rejoint pas simplement le premier réseau configuré qu'il trouve lors du scan. Il scanne plutôt tous les réseaux et rejoint le plus puissant. Avantage : débit plus élevé. Inconvénient : cela prend un peu plus de temps."
 		},
+		"powerSave": {
+			"enabled": "Économie d'énergie WiFi",
+			"explanation": "Au repos, ESPuino met régulièrement le module WiFi en mode d'économie d'énergie. Cela prolonge l'autonomie de la batterie. Certains routeurs le gèrent toutefois mal : l'interface web réagit alors lentement ou est parfois inaccessible. Dans ce cas, désactivez l'économie d'énergie. Inconvénient : consommation plus élevée tant que le WiFi est activé."
+		},
 		"delete": {
 			"title": "Supprimer WiFi",
 			"prompt": "Supprimer le WiFi enregistré \"{{ssid}}\"?"
