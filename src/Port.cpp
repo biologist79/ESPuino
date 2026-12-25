@@ -33,9 +33,32 @@ volatile bool Port_AllowReadFromPortExpander = false;
 	#endif
 #endif
 
+#ifdef PORT_EXPANDER_ENABLE
+// The PCA9555 keeps its polarity-inversion registers as long as it is powered, also across ESP32 resets and
+// reflashing. A firmware that once set them leaves every input inverted (buttons look permanently pressed,
+// headphone detection reversed). ESPuino expects plain polarity, so always reset them.
+static void Port_ResetInputPolarity(void) {
+	i2cBusTwo.beginTransmission(expanderI2cAddress);
+	i2cBusTwo.write(0x04); // polarity inversion port 0 (0x05 = port 1 follows)
+	if (i2cBusTwo.endTransmission(false) == 0 && i2cBusTwo.requestFrom(expanderI2cAddress, 2u) == 2) {
+		const uint8_t pol0 = i2cBusTwo.read();
+		const uint8_t pol1 = i2cBusTwo.read();
+		if (pol0 || pol1) {
+			Log_Printf(LOGLEVEL_NOTICE, "Port-expander: input polarity was inverted (0x%02x 0x%02x), resetting", pol0, pol1);
+		}
+	}
+	i2cBusTwo.beginTransmission(expanderI2cAddress);
+	i2cBusTwo.write(0x04);
+	i2cBusTwo.write(0x00);
+	i2cBusTwo.write(0x00);
+	i2cBusTwo.endTransmission();
+}
+#endif
+
 void Port_Init(void) {
 #ifdef PORT_EXPANDER_ENABLE
 	Port_Test();
+	Port_ResetInputPolarity();
 	Port_WriteInitMaskForOutputChannels();
 #endif
 
