@@ -1,7 +1,8 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
-const { readFile } = require("node:fs/promises");
+const { mkdtemp, readFile, rm } = require("node:fs/promises");
 const http = require("node:http");
+const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
@@ -28,7 +29,7 @@ function listen(server) {
 async function waitForDevTools(chrome) {
   return new Promise((resolve, reject) => {
     let stderr = "";
-    const timeout = setTimeout(() => reject(new Error(`Chrome did not start:\n${stderr}`)), 10000);
+    const timeout = setTimeout(() => reject(new Error(`Chrome did not start:\n${stderr}`)), 30000);
 
     chrome.stderr.setEncoding("utf8");
     chrome.stderr.on("data", (chunk) => {
@@ -117,14 +118,23 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
   const port = await listen(server);
   t.after(() => server.close());
 
+  // Chrome ignores --remote-debugging-port for its default profile, so give it a throwaway one.
+  const profile = await mkdtemp(path.join(os.tmpdir(), "espuino-webtest-"));
   const chrome = spawn("google-chrome", [
     "--headless=new",
     "--no-sandbox",
     "--disable-gpu",
+    "--no-first-run",
+    `--user-data-dir=${profile}`,
     "--remote-debugging-port=0",
     `http://127.0.0.1:${port}/management.html`,
   ], { stdio: ["ignore", "ignore", "pipe"] });
-  t.after(() => chrome.kill("SIGKILL"));
+  t.after(async () => {
+    const exited = new Promise((resolve) => chrome.once("exit", resolve));
+    chrome.kill("SIGKILL");
+    await exited;
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
 
   const client = connectDevTools(await waitForPageDevTools(await waitForDevTools(chrome)));
   t.after(() => client.close());
