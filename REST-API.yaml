@@ -590,6 +590,52 @@ paths:
                 type: array
                 items:
                   type: string
+  /mediahubservers:
+    get:
+      summary: Get the registered MediaHub servers.
+      description: Get the list of MediaHub servers registered in the web interface.
+      responses:
+        "200":
+          description: Successful response with the registered servers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MediaHubServer"
+    post:
+      summary: Register a MediaHub server.
+      description: Adds a MediaHub server. If one with the same name already exists, its address is updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaHubServer"
+      responses:
+        "200":
+          description: Server saved. The response contains its name.
+        "400":
+          description: name or hostPort is missing or empty.
+        "500":
+          description: The server could not be saved.
+    delete:
+      summary: Delete a registered MediaHub server.
+      description: Deletes a server by name. /mediahubservers/{name} is accepted as well.
+      parameters:
+        - in: query
+          name: name
+          required: true
+          schema:
+            type: string
+          description: Name of the server to delete.
+      responses:
+        "200":
+          description: Server deleted. The response contains its name.
+        "400":
+          description: Parameter name is missing.
+        "500":
+          description: The server could not be deleted.
   /cover:
     get:
       summary: Get album cover image.
@@ -925,3 +971,22 @@ paths:
       responses:
         "200":
           description: Successful response for initializing Hall Effect Sensor Value.
+components:
+  schemas:
+    MediaHubServer:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the server, unique within the list.
+        hostPort:
+          type: string
+          description: Host name or IP address and port, without scheme.
+          example: 192.168.1.10:8080
+        https:
+          type: boolean
+          default: false
+          description: Whether the server is reached via https.
+      required:
+        - name
+        - hostPort

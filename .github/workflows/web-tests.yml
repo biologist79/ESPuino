@@ -1,0 +1,53 @@
+# Checks the web interface and the REST documentation without building the
+# firmware: neither needs an ESP32, and both answer within a minute.
+name: Web tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+      - master
+    paths: &web
+      - "html/**"
+      - "test/webpage/**"
+      - "test/api/**"
+      - "src/Web.cpp"
+      - "REST-API.yaml"
+      - ".github/workflows/web-tests.yml"
+  pull_request:
+    paths: *web
+
+permissions:
+  contents: read
+
+jobs:
+  webpage:
+    name: Web interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # No npm install: the test only uses Node itself and the Chrome that is
+      # preinstalled on the runner.
+      - name: Test the settings page in headless Chrome
+        working-directory: test/webpage
+        run: npm test
+
+  rest-api:
+    name: REST documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install openapi-spec-validator==0.9.0 pyyaml
+      - name: REST-API.yaml is valid OpenAPI
+        run: openapi-spec-validator REST-API.yaml
+      - name: REST-API.yaml and Web.cpp list the same routes
+        run: python3 test/api/check_routes.py
