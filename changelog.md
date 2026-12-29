@@ -2,6 +2,7 @@
 
 ## DEV-branch
 
+* 30.12.2026: RFID: a music card can optionally switch on night mode when it starts ("Switch on night mode with this card" when assigning a card), so a bedtime story needs one card instead of two. Night mode ends with the next card without that option, unless it was on before or was switched by hand. Such an assignment gets a fifth field in NVS and in the backup file (`#1`); all others stay as they were. [#487](https://github.com/biologist79/ESPuino/pull/487)
 * 30.12.2026: Web: "Reset" now also works on the WiFi, MQTT and FTP tabs and only affects the current (sub-)tab; the seek steps are no longer reset to 0. A single indicator LED now uses the configured progress hues. Thanks to sfields! [#482](https://github.com/biologist79/ESPuino/pull/482)
 * 30.12.2026: Web: fix a script error when the settings are loaded for the first time, which could leave wrong numbers next to the sliders.
 * 29.12.2026: Web: a file upload is no longer aborted when no data arrives for 3 seconds (e.g. weak WiFi), which the web interface reported as "Upload error: Upload error". It now ends after 30 seconds without data, like the other waits of the upload.

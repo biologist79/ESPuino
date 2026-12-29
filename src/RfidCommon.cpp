@@ -25,12 +25,31 @@ unsigned long Rfid_LastRfidCheckTimestamp = 0;
 // fileOrUrl for modification cards. Assembling it per call site is how a field
 // like the MEDIAHUB marker gets overwritten by accident. Reads the value back,
 // since putString()'s return value alone doesn't prove it landed.
-bool Rfid_SaveAssignment(const char *cardId, const char *fileOrUrl, uint8_t playModeOrModId, uint32_t lastPlayPos, uint16_t trackLastPlayed) {
+// A music card that switches on night mode when it starts gets a fifth field,
+// #1. It is only written when set, so every other assignment stays exactly as
+// it was and is still understood by older firmware. Modification cards play
+// nothing, and MediaHub cards are started by MediaHub.cpp, which doesn't know
+// about it - neither gets the field.
+bool Rfid_SaveAssignment(const char *cardId, const char *fileOrUrl, uint8_t playModeOrModId, uint32_t lastPlayPos, uint16_t trackLastPlayed, bool nightMode) {
+	nightMode = nightMode && playModeOrModId < 100 && playModeOrModId != MEDIAHUB;
 	char rfidString[275]; // longest path the web interface accepts, plus the numeric fields
-	snprintf(rfidString, sizeof(rfidString) / sizeof(rfidString[0]), "%s%s%s%" PRIu32 "%s%u%s%" PRIu16,
-		stringDelimiter, fileOrUrl, stringDelimiter, lastPlayPos, stringDelimiter, (unsigned) playModeOrModId, stringDelimiter, trackLastPlayed);
+	snprintf(rfidString, sizeof(rfidString) / sizeof(rfidString[0]), "%s%s%s%" PRIu32 "%s%u%s%" PRIu16 "%s%s",
+		stringDelimiter, fileOrUrl, stringDelimiter, lastPlayPos, stringDelimiter, (unsigned) playModeOrModId, stringDelimiter, trackLastPlayed,
+		nightMode ? stringDelimiter : "", nightMode ? "1" : "");
 	gPrefsRfid.putString(cardId, rfidString);
 	return gPrefsRfid.getString(cardId, "-1") == rfidString;
+}
+
+// The path can't contain the delimiter (the web interface refuses it), so the
+// optional night-mode field is whatever follows the fifth one.
+bool Rfid_AssignmentWantsNightmode(const char *assignment) {
+	uint8_t delimiters = 0;
+	for (const char *c = assignment; *c != '\0'; c++) {
+		if (*c == stringDelimiter[0] && ++delimiters == 5) {
+			return strtoul(c + 1, NULL, 10) != 0;
+		}
+	}
+	return false;
 }
 char gCurrentRfidTagId[cardIdStringSize] = ""; // No crap here as otherwise it could be shown in GUI
 char gOldRfidTagId[cardIdStringSize] = "X"; // Init with crap
@@ -75,6 +94,7 @@ void Rfid_PreferenceLookupHandler(void) {
 			return;
 		}
 
+		const bool _nightMode = Rfid_AssignmentWantsNightmode(s.c_str()); // before strtok() cuts the string up
 		char *token;
 		uint8_t i = 1;
 		token = strtok((char *) s.c_str(), stringDelimiter);
@@ -93,7 +113,7 @@ void Rfid_PreferenceLookupHandler(void) {
 			token = strtok(NULL, stringDelimiter);
 		}
 
-		if (i != 5) {
+		if (i != 5 && i != 6) { // four fields, plus the optional night-mode one
 			Log_Println(errorOccuredNvs, LOGLEVEL_ERROR);
 			System_IndicateError();
 		} else {
@@ -143,7 +163,7 @@ void Rfid_PreferenceLookupHandler(void) {
 					// a chance to interpret _file (concept: mediahub-konzept.md §8).
 					MediaHub_HandleCardTapped(gCurrentRfidTagId, _file, _lastPlayPos, _trackLastPlayed);
 				} else {
-					AudioPlayer_SetPlaylist(_file, _lastPlayPos, _playMode, _trackLastPlayed);
+					AudioPlayer_SetPlaylist(_file, _lastPlayPos, _playMode, _trackLastPlayed, _nightMode);
 				}
 			}
 		}

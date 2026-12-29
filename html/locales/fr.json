@@ -315,6 +315,9 @@
 				},
 				"error": "Mode de lecture invalide"
 			},
+			"nightMode": "Activer le mode nuit avec cette carte",
+			"nightModeExp": "Active le mode nuit au démarrage de cette carte : les LED sont réduites à la luminosité du mode nuit (Général → LED ; 0 les éteint). Il reste actif jusqu'à ce qu'autre chose soit joué, que le mode nuit soit désactivé à la main ou que l'ESPuino se mette en veille. Pratique pour les histoires du soir.",
+			"nightModeList": "🌙 mode nuit",
 			"mediahub": {
 				"serverSelect": {
 					"title": "Serveur média"

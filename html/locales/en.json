@@ -315,6 +315,9 @@
 				},
 				"error": "Invalid playmode"
 			},
+			"nightMode": "Switch on night mode with this card",
+			"nightModeExp": "Switches night mode on when this card starts: the LEDs are dimmed to the night-mode brightness (General → LED; 0 switches them off). It stays on until something else is played, night mode is switched off by hand or ESPuino goes to sleep. Handy for bedtime stories.",
+			"nightModeList": "🌙 night mode",
 			"mediahub": {
 				"serverSelect": {
 					"title": "Media server"

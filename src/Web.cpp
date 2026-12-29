@@ -1255,7 +1255,8 @@ WebsocketCodeType JSONToSettings(JsonObject doc) {
 			Log_Println("rfidAssign: Invalid playmode", LOGLEVEL_ERROR);
 			return WebsocketCodeType::Error;
 		}
-		const bool assignmentSaved = Rfid_SaveAssignment(_rfidIdAssinId, _fileOrUrlAscii, _playMode);
+		const bool _nightMode = doc["rfidAssign"]["nightMode"] | false; // switch on night mode with this card
+		const bool assignmentSaved = Rfid_SaveAssignment(_rfidIdAssinId, _fileOrUrlAscii, _playMode, 0, 0, _nightMode);
 		Rfid_ResetLastTag(); // The tag means something else now: make sure re-applying it is not deduped away
 		if (!assignmentSaved) {
 			return WebsocketCodeType::Error;
@@ -2944,6 +2945,7 @@ static bool tagIdToJSON(const String tagId, JsonObject entry) {
 	char s_buf[512];
 	strncpy(s_buf, s.c_str(), sizeof(s_buf) - 1);
 	s_buf[sizeof(s_buf) - 1] = '\0';
+	const bool _nightMode = Rfid_AssignmentWantsNightmode(s_buf); // before strtok() cuts the string up
 
 	char *token = strtok(s_buf, stringDelimiter);
 	uint8_t i = 1;
@@ -2968,6 +2970,7 @@ static bool tagIdToJSON(const String tagId, JsonObject entry) {
 		entry["playMode"] = _mode;
 		entry["lastPlayPos"] = _lastPlayPos;
 		entry["trackLastPlayed"] = _trackLastPlayed;
+		entry["nightMode"] = _nightMode;
 		if (_mode == MEDIAHUB) {
 			// A MEDIAHUB assignment holds nothing but the hub address, so on its own
 			// it tells the user nothing about what the card actually plays. The
@@ -3103,7 +3106,8 @@ static void handlePostRFIDRequest(AsyncWebServerRequest *request, JsonVariant &j
 		request->send(500, "text/plain; charset=utf-8", "/rfid (POST): Invalid playMode or modId");
 		return;
 	}
-	const bool assignmentSaved = Rfid_SaveAssignment(tagId.c_str(), _fileOrUrlAscii, _playModeOrModId);
+	const bool _nightMode = jsonObj["nightMode"] | false; // switch on night mode with this card
+	const bool assignmentSaved = Rfid_SaveAssignment(tagId.c_str(), _fileOrUrlAscii, _playModeOrModId, 0, 0, _nightMode);
 	Rfid_ResetLastTag(); // The tag means something else now: make sure re-applying it is not deduped away
 	if (!assignmentSaved) {
 		request->send(500, "text/plain; charset=utf-8", "/rfid (POST): cannot save assignment to NVS");

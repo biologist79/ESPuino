@@ -76,7 +76,7 @@ void AudioPlayer_Loop(void);
 uint8_t AudioPlayer_GetRepeatMode(void);
 void AudioPlayer_SetVolume(const int32_t _newVolume);
 void AudioPlayer_SetEqualizer(const int8_t gainLowPass, const int8_t gainBandPass, const int8_t gainHighPass);
-void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPos, const uint32_t _playMode, const uint16_t _trackLastPlayed); // loop() task only
+void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPos, const uint32_t _playMode, const uint16_t _trackLastPlayed, const bool _nightMode = false); // loop() task only
 // From any other task: queues the request, AudioPlayer_Cyclic() starts it. False if the path is too long.
 bool AudioPlayer_RequestPlaylist(const char *_itemToPlay, const uint32_t _playMode);
 void AudioPlayer_SetTrackControl(const uint8_t trackCommand);

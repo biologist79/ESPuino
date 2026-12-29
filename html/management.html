@@ -1178,6 +1178,13 @@
 										<select class="form-control form-select" id="mediaHubServerSelect"
 											name="mediaHubServerSelect"></select>
 									</div>
+									<div class="d-flex gap-2 mt-2">
+										<input type="checkbox" id="rfidNightMode" name="rfidNightMode">
+										<label for="rfidNightMode" data-i18n="files.rfid.nightMode"></label>
+										<a class="link-secondary" data-bs-toggle="popover"
+											data-i18n="[data-bs-content]files.rfid.nightModeExp" tabindex="0"><i
+												class="fas fa-circle-question"></i></a>
+									</div>
 								</div>
 								<div class="tab-pane" id="rfidmod" role="tabpanel">
 									<label for="modId" data-i18n="files.rfid.mod.title"></label>
@@ -3289,8 +3296,10 @@
 		/* Webradio (mode 8) needs a URL, not a file/folder path - prefill "http://" when switching
 		   to it, and restore the file browser's current selection when switching away again.
 		   MediaHub (mode 18) derives fileOrUrl entirely from the server dropdown, so it's made
-		   read-only while that mode is selected instead of being hand-edited. */
+		   read-only while that mode is selected instead of being hand-edited. Night mode per
+		   card isn't available for MediaHub cards. */
 		$('#playMode').on('change', function () {
+			$('#rfidNightMode').prop('disabled', this.value === '18');
 			if (this.value === '8') {
 				$('#fileOrUrl').val('http://');
 				$('#fileOrUrl').prop('readonly', false);
@@ -5113,6 +5122,9 @@
 				if (rfid.playMode) {
 					rfidElem.appendChild(document.createElement("div"));
 					rfidElem.appendChild(document.createTextNode(i18next.t("files.rfid.playmode.mode." + rfid.playMode)));
+					if (rfid.nightMode) {
+						rfidElem.appendChild(document.createTextNode(" \u00b7 " + i18next.t("files.rfid.nightModeList")));
+					}
 				} else
 					if (rfid.modId) {
 						rfidElem.appendChild(document.createElement("div"));
@@ -5690,7 +5702,8 @@
 					"rfidAssign": {
 						rfidIdMusic: document.getElementById('rfidIdMusic').value,
 						fileOrUrl: removeTrSlash(document.getElementById('fileOrUrl').value),
-						playMode: document.getElementById('playMode').value
+						playMode: document.getElementById('playMode').value,
+						nightMode: $('#rfidNightMode').is(':checked:enabled')
 					}
 				};
 			} else {

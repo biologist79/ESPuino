@@ -315,6 +315,9 @@
 				},
 				"error": "Kein gültiger Abspielmodus"
 			},
+			"nightMode": "Nachtmodus mit dieser Karte einschalten",
+			"nightModeExp": "Schaltet beim Start dieser Karte den Nachtmodus ein: Die LEDs werden auf die Nachtmodus-Helligkeit gedimmt (Allgemein → LED; 0 schaltet sie aus). Er bleibt an, bis etwas anderes abgespielt, der Nachtmodus von Hand ausgeschaltet wird oder ESPuino schlafen geht. Praktisch für Gutenachtgeschichten.",
+			"nightModeList": "🌙 Nachtmodus",
 			"mediahub": {
 				"serverSelect": {
 					"title": "Mediaserver"

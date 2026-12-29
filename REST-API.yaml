@@ -559,6 +559,9 @@ paths:
                   type: string
                 playMode:
                   type: string
+                nightMode:
+                  type: boolean
+                  description: Switch on night mode when this card starts playing. Default false; ignored for modification and MediaHub cards.
               required:
                 - id
                 - fileOrUrl

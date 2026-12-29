@@ -193,4 +193,46 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
   assert.equal(result.initiallyExcluded, true);
   assert.equal(result.excludedWhileFeatureOff, true);
   assert.equal(result.includedWhenFeatureOn, true);
+
+  // Same page, different form: the RFID assignment.
+  await t.test("RFID assignment sends the night-mode flag", async () => {
+    const rfid = await evaluate(client, `(async () => {
+      const sent = [];
+      window.fetch = async (url, options) => {
+        sent.push(JSON.parse(options.body).rfidAssign);
+        return new Response('{}');
+      };
+      const checkbox = document.getElementById('rfidNightMode');
+      const playMode = document.getElementById('playMode');
+      const assign = async (mode, checked) => {
+        playMode.value = mode;
+        playMode.dispatchEvent(new Event('change', { bubbles: true }));
+        checkbox.checked = checked;
+        await rfidAssign('rfidMusicTags');
+        return sent.at(-1).nightMode;
+      };
+      // The change handler is attached in $(document).ready(), which may still be outstanding.
+      for (let attempt = 0; attempt < 100 && !checkbox.disabled; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        playMode.value = '18';
+        playMode.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      return {
+        inMusicTab: document.getElementById('rfidmusic').contains(checkbox),
+        initiallyChecked: checkbox.defaultChecked,
+        unticked: await assign('5', false),
+        ticked: await assign('5', true),
+        mediaHub: await assign('18', true),
+      };
+    })()`);
+
+    assert.deepEqual(rfid, {
+      inMusicTab: true,
+      initiallyChecked: false,
+      unticked: false,
+      ticked: true,
+      mediaHub: false,
+    });
+  });
 });

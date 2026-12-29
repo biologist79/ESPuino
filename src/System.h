@@ -31,6 +31,9 @@ uint8_t System_GetSleepTimerRemainingMinutes(void);
 // long-press command, by every sleep trigger (timer, modification cards, MQTT) and by the
 // single-random-track play mode.
 void System_SetNightmode(bool enabled);
+// Night mode for a card that asks for it (RFID assignment): called for every new playlist, switches
+// night mode on if this one wants it and ends it again at the first one that doesn't.
+void System_SetPlaylistNightmode(bool wanted);
 bool System_GetNightmode(void);
 void System_ToggleNightmode(void);
 void System_SetLockControls(bool value);

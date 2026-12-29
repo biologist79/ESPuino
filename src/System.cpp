@@ -42,6 +42,9 @@ uint8_t System_SleepTimer = 30u; // Sleep timer in minutes that can be optionall
 // Night mode used to live in Led.cpp inside #ifdef NEOPIXEL_ENABLE, which made it invisible to
 // everything else on builds without Neopixels. It is a device-wide state, so it belongs here.
 static bool System_Nightmode = false;
+// Night mode was switched on by a card's assignment (see System_SetPlaylistNightmode()) and nothing
+// else has touched it since.
+static bool System_NightmodeByPlaylist = false;
 
 // Operation Mode
 std::atomic<uint8_t> System_OperationMode;
@@ -194,8 +197,23 @@ void System_SetNightmode(bool enabled) {
 		return;
 	}
 	System_Nightmode = enabled;
+	System_NightmodeByPlaylist = false; // whoever switches it from here on owns it
 	Led_ApplyNightmode(enabled);
 	AudioPlayer_ApplyNightVolumeCap(enabled);
+}
+
+// Only ends a night mode it started itself: one that was already on when the card was applied, or
+// that the user toggled by hand in between, is not this function's to switch off. Neither is one a
+// running sleep timer relies on.
+void System_SetPlaylistNightmode(bool wanted) {
+	if (wanted) {
+		if (!System_Nightmode) {
+			System_SetNightmode(true);
+			System_NightmodeByPlaylist = true;
+		}
+	} else if (System_NightmodeByPlaylist && !System_IsSleepTimerEnabled()) {
+		System_SetNightmode(false);
+	}
 }
 
 bool System_GetNightmode(void) {

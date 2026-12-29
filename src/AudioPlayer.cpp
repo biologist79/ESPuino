@@ -1690,7 +1690,7 @@ void AudioPlayer_PauseOnMinVolume(const uint8_t oldVolume, const uint8_t newVolu
 
 // Receives de-serialized RFID-data (from NVS) and dispatches playlists for the given
 // playmode to the track-queue.
-void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPos, const uint32_t _playMode, const uint16_t _trackLastPlayed) {
+void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPos, const uint32_t _playMode, const uint16_t _trackLastPlayed, const bool _nightMode) {
 	// Make sure last playposition for audiobook is saved when new RFID-tag is applied
 	if (gPlayProperties.SavePlayPosRfidChange && !gPlayProperties.pausePlay && (gPlayProperties.playMode == AUDIOBOOK || gPlayProperties.playMode == AUDIOBOOK_LOOP || gPlayProperties.playMode == AUDIOBOOK_RECURSIVE)) {
 		AudioPlayer_SetTrackControlNow(PAUSEPLAY);
@@ -1761,6 +1761,8 @@ void AudioPlayer_SetPlaylist(const char *_itemToPlay, const uint32_t _lastPlayPo
 	gPlayProperties.sleepAfterPlaylist = false;
 	gPlayProperties.saveLastPlayPosition = false;
 	gPlayProperties.playUntilTrackNumber = 0;
+	// Before the play modes below: SINGLE_TRACK_OF_DIR_RANDOM switches night mode on by itself
+	System_SetPlaylistNightmode(_nightMode);
 
 	// Store last RFID-tag to NVS
 	gPrefsSettings.putString("lastRfid", gCurrentRfidTagId);
@@ -1903,6 +1905,7 @@ bool AudioPlayer_NvsRfidWriteWrapper(const char *_rfidCardId, const uint32_t _pl
 	char firstPart[275] = {0};
 
 	gPrefsRfid.getString(_rfidCardId, firstPart, sizeof(firstPart)); // read back previous value from NVS
+	const bool nightMode = Rfid_AssignmentWantsNightmode(firstPart); // only the play position changes, so keep it
 
 	// Remove everything after the first part (after the first stringDelimiter)
 	char *pos = strchr(firstPart + strlen(stringDelimiter), stringDelimiter[0]);
@@ -1923,12 +1926,13 @@ bool AudioPlayer_NvsRfidWriteWrapper(const char *_rfidCardId, const uint32_t _pl
 	// delimiters itself, so hand it the path without the leading one.
 	const char *pathOnly = firstPart + strlen(stringDelimiter);
 	Log_Printf(LOGLEVEL_INFO, wroteLastTrackToNvs, pathOnly, _playPosition, _rfidCardId, playModeToStore, _trackLastPlayed);
-	const bool saved = Rfid_SaveAssignment(_rfidCardId, pathOnly, playModeToStore, _playPosition, _trackLastPlayed);
+	const bool saved = Rfid_SaveAssignment(_rfidCardId, pathOnly, playModeToStore, _playPosition, _trackLastPlayed, nightMode);
 	Led_SetPause(false);
 	return saved;
 
 	// Examples for serialized RFID-actions that are stored in NVS
 	// #<file/folder>#<startPlayPositionInBytes>#<playmode>#<trackNumberToStartWith>
+	// Cards that switch on night mode when they start have a fifth field: ...#<trackNumberToStartWith>#1
 	// Please note: There's no need to do this manually (unless you want to)
 	/*gPrefsRfid.putString("215123125075", "#/mp3/Kinderlieder#0#6#0");
 	gPrefsRfid.putString("169239075184", "#http://radio.koennmer.net/evosonic.mp3#0#8#0");
