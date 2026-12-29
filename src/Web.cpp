@@ -2078,6 +2078,12 @@ static void explorerHandleFileUpload(AsyncWebServerRequest *request, uint8_t *da
 		uploadAborted = false;
 		const uint32_t generation = ++uploadGeneration;
 
+		// The web server closes a connection that delivers no data for 3 s while a request is still coming
+		// in. On WiFi a few lost packets in a row are enough for such a gap, as TCP doubles its retransmission
+		// interval each time, and the upload was aborted although the connection would have recovered. Give
+		// it the time the storage task and the waits in here allow as well.
+		request->client()->setRxTimeout(uploadWaitTimeoutMs / 1000);
+
 		String filePath = "/";
 		if (request->hasParam("path")) {
 			filePath = request->getParam("path")->value();

@@ -2,6 +2,7 @@
 
 ## DEV-branch
 
+* 29.12.2026: Web: a file upload is no longer aborted when no data arrives for 3 seconds (e.g. weak WiFi), which the web interface reported as "Upload error: Upload error". It now ends after 30 seconds without data, like the other waits of the upload.
 * 28.12.2026: PN5180: without a connected reader, the log is no longer flooded with "Reading more than 508 bytes", and random data is no longer mistaken for a card (which also ended Bluetooth mode). Thanks to sfields!
 * 25.12.2026: WiFi: new setting "WiFi power saving" (default on). Switch it off if the webinterface is sluggish or unreachable at times; costs more power while WiFi is on (forum #5179).
 * 25.12.2026: PN5180: ISO-15693 cards could come back as "phantom card" long after they were removed, which restarted the last playlist. Short or garbled responses are now discarded, and a new ISO-15693 card is only accepted after a second, matching read (forum #5179).
