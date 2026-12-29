@@ -2,6 +2,7 @@
 
 ## DEV-branch
 
+* 30.12.2026: Alarm: ESPuino can play an RFID assignment at a set time of day and wakes up from deep sleep on its own for it, also on battery. Set it up under General -> Power; the time comes from NTP, so the box needs WiFi once after it was powered on. Off by default ([forum #1249](https://forum.espuino.de/t/espuino-als-wecker-moeglich/1249)).
 * 30.12.2026: Web: "Reset" now also works on the WiFi, MQTT and FTP tabs and only affects the current (sub-)tab; the seek steps are no longer reset to 0. A single indicator LED now uses the configured progress hues. Thanks to sfields! [#482](https://github.com/biologist79/ESPuino/pull/482)
 * 30.12.2026: Web: fix a script error when the settings are loaded for the first time, which could leave wrong numbers next to the sliders.
 * 29.12.2026: Web: a file upload is no longer aborted when no data arrives for 3 seconds (e.g. weak WiFi), which the web interface reported as "Upload error: Upload error". It now ends after 30 seconds without data, like the other waits of the upload.

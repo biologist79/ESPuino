@@ -134,6 +134,7 @@ bool Wlan_SetApPassword(String);
 uint32_t Wlan_GetApTimeoutMinutes(void);
 bool Wlan_SetApTimeoutMinutes(uint32_t);
 bool Wlan_IsConnected(void);
+bool Wlan_IsConnecting(void);
 void Wlan_SetPowerSave(bool enabled);
 bool Wlan_GetPowerSaveEnabled(void);
 bool Wlan_SetPowerSaveEnabled(bool enabled);

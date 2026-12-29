@@ -427,6 +427,30 @@ paths:
                         type: integer
                       maxDeviceIdLength:
                         type: integer
+                  alarm:
+                    type: object
+                    description: Wake-up alarm - plays an RFID assignment at a time of day, also out of deep sleep.
+                    properties:
+                      enabled:
+                        type: boolean
+                      time:
+                        type: string
+                        description: Local time of day as HH:MM.
+                        example: "07:00"
+                      days:
+                        type: integer
+                        description: Weekdays as bit field, bit 0 = Sunday ... bit 6 = Saturday (127 = every day).
+                      rfid:
+                        type: string
+                        description: Id (12 digits) of the saved RFID assignment to play. May only be empty while the alarm is disabled.
+                      volume:
+                        type: integer
+                        description: Volume set when the alarm starts (0 = leave the volume as it is).
+                      deviceTime:
+                        type: string
+                        description: >-
+                          Read-only. Local time on the device (YYYY-MM-DD HH:MM), empty as long as it is unknown
+                          (no NTP sync since power-on). Without it the alarm neither plays nor wakes the device.
     post:
       summary: Save settings.
       description: >-
@@ -512,6 +536,25 @@ paths:
                 bluetooth:
                   type: object
                   # Include all Bluetooth settings properties here
+                alarm:
+                  type: object
+                  description: Wake-up alarm - plays an RFID assignment at a time of day, also out of deep sleep.
+                  properties:
+                    enabled:
+                      type: boolean
+                    time:
+                      type: string
+                      description: Local time of day as HH:MM.
+                      example: "07:00"
+                    days:
+                      type: integer
+                      description: Weekdays as bit field, bit 0 = Sunday ... bit 6 = Saturday (127 = every day).
+                    rfid:
+                      type: string
+                      description: Id (12 digits) of the saved RFID assignment to play. May only be empty while the alarm is disabled.
+                    volume:
+                      type: integer
+                      description: Volume set when the alarm starts (0 = leave the volume as it is).
       responses:
         "200":
           description: Successful settings save.

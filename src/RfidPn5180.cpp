@@ -715,6 +715,7 @@ void RfidPn5180_WakeupCheck(void) {
 			gpio_hold_en(gpio_num_t(RFID_RST)); // RST
 			gpio_deep_sleep_hold_en();
 			Log_Println(wakeUpRfidNoCard, LOGLEVEL_ERROR);
+			System_RearmAlarmWakeup(); // a wake-up without a card must not cost the alarm
 			esp_deep_sleep_start();
 		} else {
 			Log_Println("switchToLPCD failed", LOGLEVEL_ERROR);

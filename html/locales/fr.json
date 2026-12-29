@@ -618,6 +618,29 @@
 			"inactivity": "Après n minutes d'inactivité",
 			"inactivityExp": "Durée en minutes sans interaction après laquelle ESPuino passe automatiquement en veille profonde."
 		},
+		"alarm": {
+			"title": "Réveil",
+			"enabled": "Se réveiller et lire à heure fixe",
+			"enabledExp": "À l'heure réglée, ESPuino démarre une affectation RFID comme si sa carte avait été posée. Pour cela, il sort tout seul de la veille profonde, même sur batterie. L'heure vient d'Internet (NTP) : après avoir été allumé avec l'interrupteur, ESPuino a besoin du WiFi une fois. En veille profonde, son horloge interne continue de tourner, mais elle peut dévier de quelques minutes après une nuit. ESPuino se réveille donc jusqu'à trois minutes plus tôt pour régler l'horloge par WiFi. Rien n'est lu tant qu'une lecture est en cours, en mode Bluetooth ou lorsque ESPuino s'est éteint à cause d'une batterie critique. Un ESPuino éteint avec l'interrupteur ne peut pas se réveiller. Le fuseau horaire est celui avec lequel le firmware a été compilé (settings.h).",
+			"time": "Heure",
+			"days": "Jours",
+			"day": {
+				"0": "Di",
+				"1": "Lu",
+				"2": "Ma",
+				"3": "Me",
+				"4": "Je",
+				"5": "Ve",
+				"6": "Sa"
+			},
+			"rfid": "Affectation RFID à lire",
+			"rfidExp": "Une des affectations RFID enregistrées. Une vraie carte n'est pas nécessaire : dans l'onglet RFID, n'importe quel numéro à 12 chiffres peut être affecté comme carte <a href=\"https://forum.espuino.de/t/virtual-rfid-cards\" target=\"_blank\">virtuelle</a>, par ex. 900000000001.",
+			"rfidSelect": "Veuillez choisir...",
+			"volume": "Volume (0 = inchangé)",
+			"volumeExp": "Volume réglé au démarrage du réveil ; le volume maximal reste appliqué. Avec 0, le volume reste tel quel - après le réveil, c'est le volume avec lequel ESPuino démarre.",
+			"deviceTime": "Heure d'ESPuino :",
+			"timeUnknown": "ESPuino ne connaît pas encore l'heure (pas de WiFi depuis la mise sous tension). D'ici là, il ne lit pas le réveil et ne se réveille pas pour lui."
+		},
 		"battery": {
 			"title": "Batterie",
 			"lowWarning": "Afficher un avertissement en dessous de ce seuil (en volt)",

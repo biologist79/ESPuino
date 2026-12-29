@@ -101,6 +101,10 @@ void recoverLastRfidPlayedFromNvs(bool force) {
 			recoverLastRfid = false;
 			return;
 		}
+		if (System_IsAlarmWakeup()) { // the alarm woke the box: its card is to be played, not the last one
+			recoverLastRfid = false;
+			return;
+		}
 		recoverLastRfid = false;
 		String lastRfidPlayed = gPrefsSettings.getString("lastRfid", "-1");
 		if (!lastRfidPlayed.compareTo("-1")) {

@@ -494,6 +494,7 @@ void handleWifiStateScanConnect() {
 
 // Callback function (get's called when time adjusts via NTP)
 void ntpTimeAvailable(struct timeval *t) {
+	System_NotifyTimeSynced();
 	struct tm timeinfo;
 	if (!getLocalTime(&timeinfo)) {
 		Log_Println(ntpFailed, LOGLEVEL_NOTICE);
@@ -1044,6 +1045,12 @@ void writeWifiStatusToNVS(bool wifiStatus) {
 
 bool Wlan_IsConnected(void) {
 	return (wifiState == WIFI_STATE_CONNECTED);
+}
+
+// True while a connection is being set up: not connected yet, but neither given up (access point)
+// nor switched off
+bool Wlan_IsConnecting(void) {
+	return (wifiState < WIFI_STATE_CONNECTED) || (wifiState == WIFI_STATE_DISCONNECTED);
 }
 
 // Enable/disable WiFi modem power-save. Power-save (WIFI_PS_MIN_MODEM, the Arduino default) saves power

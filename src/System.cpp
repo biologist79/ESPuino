@@ -5,6 +5,7 @@
 
 #include "Audio.h"
 #include "AudioPlayer.h"
+#include "Battery.h"
 #include "Bluetooth.h"
 #include "Ftp.h"
 #include "Led.h"
@@ -13,6 +14,7 @@
 #include "Mqtt.h"
 #include "Port.h"
 #include "Power.h"
+#include "Queues.h"
 #include "Rfid.h"
 #include "SdCard.h"
 #include "Web.h"
@@ -22,6 +24,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include <algorithm>
 #include <atomic>
 #include <esp_random.h>
 
@@ -99,6 +102,35 @@ static void System_LoopSupervisorStart(void) {
 	}
 }
 
+// ── Wake-up alarm ─────────────────────────────────────────────────────────
+// Plays an RFID assignment at a time of day, exactly as if its card was applied. While the box is
+// awake that is a comparison against the clock (System_AlarmHandler()). In deep-sleep only the timer
+// of the RTC can wake the box for it, and that timer runs from the internal RC oscillator, which
+// drifts with temperature - minutes over a night are possible. So the timer wakes the box a little
+// early and the alarm itself is started by the same clock comparison: with WiFi, NTP has corrected
+// the clock by then. Without WiFi the alarm is as accurate as the RTC.
+static constexpr uint32_t System_AlarmLeadDivisor = 64u; // wake up early by 1/64 (~1.6 %) of the time slept..
+static constexpr uint32_t System_AlarmMaxLeadSecs = 180u; // ..but by three minutes at most..
+static constexpr uint32_t System_AlarmMinLeadSecs = 30u; // ..and early enough to boot, connect to WiFi and ask NTP
+// After the timer woke the box, the alarm isn't started from the RTC's time while NTP may still
+// answer: for this long after boot at most, and only as long as WiFi is connected or connecting.
+static constexpr uint32_t System_AlarmSyncTimeoutMs = 30000u;
+static constexpr uint32_t System_AlarmGraceSecs = 600u; // an alarm that is found to be later than this is dropped
+static constexpr time_t System_TimeKnownAfter = 1704067200; // 01.01.2024: after power-on the RTC starts in 1970
+static bool System_AlarmEnabled = false;
+static uint16_t System_AlarmMinuteOfDay = 420u;
+static uint8_t System_AlarmWeekdays = 0x7Fu; // bit 0 = Sunday .. bit 6 = Saturday, as tm_wday
+static uint8_t System_AlarmVolume = 0u; // 0 = leave the volume as it is
+static char System_AlarmRfid[cardIdStringSize] = "";
+static time_t System_AlarmNext = 0; // next alarm, 0 = none or not determined yet. Loop task only.
+static std::atomic<bool> System_AlarmReload {false}; // settings were saved (webserver task)
+static std::atomic<bool> System_TimeSynced {false}; // NTP has set the clock since boot (SNTP task)
+// The alarm the deep-sleep timer was set for. Survives deep-sleep, but no restart or power-cycle.
+RTC_DATA_ATTR static time_t System_AlarmArmedFor = 0;
+
+static void System_AlarmLoadSettings(void);
+static void System_AlarmHandler(void);
+static void System_AlarmArm(void);
 // Init only NVS required for LPCD
 void System_Init_Rfid_Prefs(void) {
 	if (!gPrefsRfid.begin(prefsRfidNamespace)) {
@@ -131,6 +163,12 @@ void System_Init(void) {
 		Log_Println("The previous run was restarted because the main loop was stuck", LOGLEVEL_ERROR);
 	}
 	System_LoopSupervisorMarker = 0u;
+
+	System_AlarmLoadSettings();
+	if (System_IsAlarmWakeup()) {
+		// The alarm the timer woke the box for is the one to play, even if it is due already
+		System_AlarmNext = System_AlarmArmedFor;
+	}
 }
 
 void System_Cyclic(void) {
@@ -138,6 +176,7 @@ void System_Cyclic(void) {
 	if (System_LoopSupervisorTimer == nullptr) {
 		System_LoopSupervisorStart();
 	}
+	System_AlarmHandler();
 	System_SleepHandler();
 	System_DeepSleepManager();
 	System_RebootHandler();
@@ -315,6 +354,160 @@ void System_SleepHandler(void) {
 #endif
 }
 
+static void System_AlarmLoadSettings(void) {
+	System_AlarmEnabled = gPrefsSettings.getBool("alarmOn", false);
+	System_AlarmMinuteOfDay = gPrefsSettings.getUShort("alarmTime", 420u) % 1440u;
+	System_AlarmWeekdays = gPrefsSettings.getUChar("alarmDays", 0x7Fu);
+	System_AlarmVolume = gPrefsSettings.getUChar("alarmVol", 0u);
+	strlcpy(System_AlarmRfid, gPrefsSettings.getString("alarmRfid", "").c_str(), sizeof(System_AlarmRfid));
+	System_AlarmNext = 0;
+}
+
+void System_ReloadAlarm(void) {
+	System_AlarmReload = true;
+}
+
+void System_NotifyTimeSynced(void) {
+	System_TimeSynced = true;
+}
+
+bool System_IsTimeKnown(void) {
+	return time(nullptr) > System_TimeKnownAfter;
+}
+
+bool System_IsAlarmWakeup(void) {
+	// nothing but the alarm uses the timer as wake-up source
+	return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER;
+}
+
+// First alarm after 'now', 0 if no weekday is selected. Works on local time, so it follows the
+// change to and from daylight saving time.
+static time_t System_AlarmNextAfter(const time_t now) {
+	struct tm today;
+	localtime_r(&now, &today);
+	for (uint8_t day = 0u; day <= 7u; day++) {
+		struct tm candidate = today;
+		candidate.tm_mday += day;
+		candidate.tm_hour = System_AlarmMinuteOfDay / 60u;
+		candidate.tm_min = System_AlarmMinuteOfDay % 60u;
+		candidate.tm_sec = 0;
+		candidate.tm_isdst = -1;
+		const time_t alarm = mktime(&candidate); // normalizes the date and sets tm_wday
+		if ((alarm > now) && (System_AlarmWeekdays & (1u << candidate.tm_wday))) {
+			return alarm;
+		}
+	}
+	return 0;
+}
+
+// Brings System_AlarmNext up to date. Returns false if there is no alarm to wait for.
+static bool System_AlarmUpdate(const time_t now) {
+	if (System_AlarmReload.exchange(false)) {
+		System_AlarmLoadSettings();
+	}
+	if (!System_AlarmEnabled || (now <= System_TimeKnownAfter)) {
+		System_AlarmNext = 0;
+		return false;
+	}
+	if (System_AlarmNext == 0) {
+		System_AlarmNext = System_AlarmNextAfter(now);
+	}
+	return System_AlarmNext != 0;
+}
+
+// Starts the alarm's RFID assignment once its time has come
+static void System_AlarmHandler(void) {
+	static uint32_t lastCheckTimestamp = 0u;
+	if (!System_AlarmReload && (millis() - lastCheckTimestamp < 1000u)) {
+		return;
+	}
+	lastCheckTimestamp = millis();
+
+	const time_t now = time(nullptr);
+	if (!System_AlarmUpdate(now)) {
+		return;
+	}
+	if (now < System_AlarmNext) {
+		if (System_AlarmNext - now <= System_AlarmMaxLeadSecs) {
+			// Don't fall asleep right before the alarm: the box would only wake up again at once. This
+			// also keeps it awake after the timer woke it early.
+			System_UpdateActivityTimer();
+		}
+		return;
+	}
+
+	if (System_IsAlarmWakeup() && !System_TimeSynced && (millis() < System_AlarmSyncTimeoutMs) && (Wlan_IsConnected() || Wlan_IsConnecting())) {
+		// The RTC says it is time, but it may be ahead: wait for what NTP says. A clock that is set
+		// back makes the alarm wait for its time, one that is confirmed or set forward starts it.
+		return;
+	}
+
+	const bool tooLate = (now - System_AlarmNext) > System_AlarmGraceSecs; // e.g. the clock was set meanwhile
+	System_AlarmNext = System_AlarmNextAfter(now);
+	if (tooLate) {
+		return;
+	}
+	if (System_GetOperationMode() != OPMODE_NORMAL) {
+		Log_Println(alarmSkippedBluetooth, LOGLEVEL_NOTICE);
+		return;
+	}
+	if ((gPlayProperties.playMode != NO_PLAYLIST) && !gPlayProperties.pausePlay) {
+		// somebody is listening already; don't replace what they chose
+		Log_Println(alarmSkippedPlaying, LOGLEVEL_NOTICE);
+		return;
+	}
+	if (!gPrefsRfid.isKey(System_AlarmRfid)) {
+		Log_Printf(LOGLEVEL_ERROR, alarmNoAssignment, System_AlarmRfid);
+		System_IndicateError();
+		return;
+	}
+	Log_Printf(LOGLEVEL_NOTICE, alarmPlaying, System_AlarmRfid);
+	if (System_AlarmVolume > 0u) {
+		AudioPlayer_SetVolume(System_AlarmVolume); // limited to the maximum volume in effect
+	}
+	Rfid_ResetOldRfid(); // "don't accept the same RFID twice" must not swallow the alarm
+	xQueueSend(gRfidCardQueue, System_AlarmRfid, 0);
+}
+
+// Sets the deep-sleep timer for the alarm in System_AlarmArmedFor, if there is one. Only uses what
+// survives deep-sleep, so it also works before System_Init().
+void System_RearmAlarmWakeup(void) {
+	const time_t now = time(nullptr);
+	if ((System_AlarmArmedFor == 0) || (now > System_AlarmArmedFor + static_cast<time_t>(System_AlarmGraceSecs))) {
+		return;
+	}
+	uint64_t sleepSecs = 1u; // the alarm is due: wake up again right away
+	if (System_AlarmArmedFor > now) {
+		const uint64_t remainingSecs = System_AlarmArmedFor - now;
+		const uint64_t leadSecs = std::clamp<uint64_t>(remainingSecs / System_AlarmLeadDivisor, System_AlarmMinLeadSecs, System_AlarmMaxLeadSecs);
+		if (remainingSecs > leadSecs) {
+			sleepSecs = remainingSecs - leadSecs;
+		}
+	}
+	esp_sleep_enable_timer_wakeup(sleepSecs * 1000000ull);
+	Log_Printf(LOGLEVEL_NOTICE, alarmArmed, static_cast<unsigned>(sleepSecs / 60u));
+}
+
+// Called right before deep-sleep: lets the timer wake the box for the next alarm
+static void System_AlarmArm(void) {
+	System_AlarmArmedFor = 0;
+	if (!System_AlarmUpdate(time(nullptr))) {
+		if (System_AlarmEnabled && !System_IsTimeKnown()) {
+			Log_Println(alarmTimeUnknown, LOGLEVEL_ERROR);
+		}
+		return;
+	}
+	if (System_GetOperationMode() != OPMODE_NORMAL) {
+		return; // nothing would be played in the Bluetooth modes
+	}
+#ifdef BATTERY_MEASURE_ENABLE
+	if (gPrefsSettings.getBool("shutdownBatCrit", false) && Battery_IsCritical()) {
+		return; // the box has to stay off until it was charged
+	}
+#endif
+	System_AlarmArmedFor = System_AlarmNext;
+	System_RearmAlarmWakeup();
+}
 // prepare power down
 void System_PreparePowerDown(void) {
 	Web_Exit();
@@ -382,6 +575,7 @@ void System_DeepSleepManager(void) {
 #ifdef PORT_EXPANDER_ENABLE
 		Port_Exit();
 #endif
+		System_AlarmArm();
 		// goto sleep now
 		Log_Println("deep-sleep, good night.......", LOGLEVEL_NOTICE);
 		esp_deep_sleep_start();

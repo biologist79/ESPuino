@@ -1091,6 +1091,38 @@ WebsocketCodeType JSONToSettings(JsonObject doc) {
 		gPrefsSettings.putString("batWarnFile", warnSoundFile ? warnSoundFile : "");
 		Battery_Init();
 	}
+	if (doc["alarm"].is<JsonObject>()) {
+		// wake-up alarm
+		JsonObject alarmObj = doc["alarm"];
+		const bool alarmEnabled = alarmObj["enabled"].as<bool>();
+		const char *alarmTime = alarmObj["time"] | "";
+		const char *alarmRfid = alarmObj["rfid"] | "";
+		unsigned int alarmHour = 0u;
+		unsigned int alarmMinute = 0u;
+		const bool timeValid = (strlen(alarmTime) == 5u) && (sscanf(alarmTime, "%2u:%2u", &alarmHour, &alarmMinute) == 2) && (alarmHour < 24u) && (alarmMinute < 60u);
+		// An RFID id is twelve digits
+		const bool rfidValid = (strlen(alarmRfid) == cardIdStringSize - 1u) && (strspn(alarmRfid, "0123456789") == cardIdStringSize - 1u);
+		// Without a time and something to play the alarm can't be switched on. While it is off, the web
+		// interface sends whatever its fields hold; anything unusable is left as it is stored then.
+		if (alarmEnabled && (!timeValid || !rfidValid)) {
+			Log_Printf(LOGLEVEL_ERROR, webSaveSettingsError, "alarm");
+			return WebsocketCodeType::Error;
+		}
+		bool success = (gPrefsSettings.putBool("alarmOn", alarmEnabled) != 0);
+		if (timeValid) {
+			success = success && (gPrefsSettings.putUShort("alarmTime", alarmHour * 60u + alarmMinute) != 0);
+		}
+		if (rfidValid) {
+			success = success && (gPrefsSettings.putString("alarmRfid", alarmRfid) != 0);
+		}
+		success = success && (gPrefsSettings.putUChar("alarmDays", alarmObj["days"].as<uint8_t>() & 0x7Fu) != 0);
+		success = success && (gPrefsSettings.putUChar("alarmVol", std::min<uint8_t>(alarmObj["volume"].as<uint8_t>(), AUDIOPLAYER_VOLUME_MAX)) != 0);
+		System_ReloadAlarm();
+		if (!success) {
+			Log_Printf(LOGLEVEL_ERROR, webSaveSettingsError, "alarm");
+			return WebsocketCodeType::Error;
+		}
+	}
 	if (doc["playlist"].is<JsonObject>()) {
 		// playlist settings
 		if (!AudioPlayer_SetPlaylistSortMode(doc["playlist"]["sortMode"].as<uint8_t>())) {
@@ -1515,6 +1547,27 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		batteryObj["voltageCheckInterval"].set(gPrefsSettings.getUInt("vCheckIntv", s_batteryCheckInterval));
 	}
 #endif
+	if ((section == "") || (section == "alarm")) {
+		// wake-up alarm
+		JsonObject alarmObj = obj["alarm"].to<JsonObject>();
+		const uint16_t alarmMinuteOfDay = gPrefsSettings.getUShort("alarmTime", 420u) % 1440u;
+		char alarmTime[6];
+		snprintf(alarmTime, sizeof(alarmTime), "%02u:%02u", alarmMinuteOfDay / 60u, alarmMinuteOfDay % 60u);
+		alarmObj["enabled"].set(gPrefsSettings.getBool("alarmOn", false));
+		alarmObj["time"] = alarmTime;
+		alarmObj["days"].set(gPrefsSettings.getUChar("alarmDays", 0x7Fu)); // bit 0 = Sunday .. bit 6 = Saturday
+		alarmObj["rfid"].set(gPrefsSettings.getString("alarmRfid", ""));
+		alarmObj["volume"].set(gPrefsSettings.getUChar("alarmVol", 0u)); // 0 = leave the volume as it is
+		// Read-only: the clock the alarm goes by. Empty as long as the time is unknown, i.e. no alarm.
+		char deviceTime[17] = "";
+		if (System_IsTimeKnown()) {
+			const time_t now = time(nullptr);
+			struct tm timeinfo;
+			localtime_r(&now, &timeinfo);
+			strftime(deviceTime, sizeof(deviceTime), "%Y-%m-%d %H:%M", &timeinfo);
+		}
+		alarmObj["deviceTime"] = deviceTime;
+	}
 	if (section == "defaults") {
 		// default factory settings NOTE: maintain the settings section structure as above to make it easier for clients to use
 		JsonObject defaultsObj = obj["defaults"].to<JsonObject>();
@@ -1666,6 +1719,12 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		mqttSettings["maxBaseTopicLength"].set(mqttBaseTopicLength - 1);
 		mqttSettings["maxDeviceIdLength"].set(mqttDeviceIdLength - 1);
 #endif
+		JsonObject alarmSettings = defaultsObj["alarm"].to<JsonObject>();
+		alarmSettings["enabled"].set(false);
+		alarmSettings["time"].set("07:00");
+		alarmSettings["days"].set(0x7Fu);
+		alarmSettings["rfid"].set("");
+		alarmSettings["volume"].set(0u);
 	}
 	// MediaHub
 	if ((section == "") || (section == "mediahub")) {

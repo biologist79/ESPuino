@@ -2372,6 +2372,75 @@
 						</div>
 						</fieldset>
 					</div>
+					<div class="col-md-12 mb-4">
+						<fieldset>
+							<legend data-i18n="general.alarm.title"></legend>
+							<div class="settings-group-card">
+							<div class="d-flex gap-2">
+								<input type="checkbox" id="alarmEnabled" name="alarmEnabled" value="false"
+									onchange="setSettingsSectionActive(document.getElementById('alarmSection'), this.checked)">
+								<label for="alarmEnabled" data-i18n="general.alarm.enabled"></label>
+								<a class="link-secondary" data-bs-toggle="popover"
+									data-i18n="[data-bs-content]general.alarm.enabledExp" tabindex="0"><i
+										class="fas fa-circle-question"></i></a>
+							</div>
+							<fieldset id="alarmSection" class="mt-2" data-visible="false" disabled>
+								<div class="row align-items-center mb-2">
+									<div class="col-sm-4">
+										<label for="alarmTime" class="col-form-label" data-i18n="general.alarm.time"></label>
+									</div>
+									<div class="col-sm-8">
+										<input type="time" class="form-control" id="alarmTime" name="alarmTime" required>
+									</div>
+								</div>
+								<div class="row align-items-center mb-2">
+									<div class="col-sm-4">
+										<span class="col-form-label" data-i18n="general.alarm.days"></span>
+									</div>
+									<div class="col-sm-8 d-flex flex-wrap gap-3" id="alarmDays">
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay1" value="1"><label for="alarmDay1" data-i18n="general.alarm.day.1"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay2" value="2"><label for="alarmDay2" data-i18n="general.alarm.day.2"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay3" value="3"><label for="alarmDay3" data-i18n="general.alarm.day.3"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay4" value="4"><label for="alarmDay4" data-i18n="general.alarm.day.4"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay5" value="5"><label for="alarmDay5" data-i18n="general.alarm.day.5"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay6" value="6"><label for="alarmDay6" data-i18n="general.alarm.day.6"></label></span>
+										<span class="d-flex gap-1"><input type="checkbox" id="alarmDay0" value="0"><label for="alarmDay0" data-i18n="general.alarm.day.0"></label></span>
+									</div>
+								</div>
+								<div class="row align-items-center mb-2">
+									<div class="col-sm-4 d-flex align-items-center gap-2">
+										<label for="alarmRfid" class="col-form-label" data-i18n="general.alarm.rfid"></label>
+										<a class="link-secondary" data-bs-toggle="popover"
+											data-i18n="[data-bs-content]general.alarm.rfidExp" tabindex="0"><i
+												class="fas fa-circle-question"></i></a>
+									</div>
+									<div class="col-sm-8">
+										<select class="form-control form-select" id="alarmRfid" name="alarmRfid" required>
+											<option value="" data-i18n="general.alarm.rfidSelect"></option>
+										</select>
+									</div>
+								</div>
+								<div class="row align-items-center mb-2">
+									<div class="col-sm-4 d-flex align-items-center gap-2">
+										<label for="alarmVolume" class="col-form-label" data-i18n="general.alarm.volume"></label>
+										<a class="link-secondary" data-bs-toggle="popover"
+											data-i18n="[data-bs-content]general.alarm.volumeExp" tabindex="0"><i
+												class="fas fa-circle-question"></i></a>
+									</div>
+									<div class="col-sm-8">
+										<input type="number" class="form-control" id="alarmVolume" name="alarmVolume" min="0"
+											max="21" value="0" required>
+									</div>
+								</div>
+								<div class="form-text" id="alarmDeviceTime" data-visible="false">
+									<span data-i18n="general.alarm.deviceTime"></span> <span id="alarmDeviceTimeValue"></span>
+								</div>
+								<div class="text-danger" id="alarmTimeUnknown" data-visible="false"
+									data-i18n="general.alarm.timeUnknown"></div>
+							</fieldset>
+							</div>
+						</fieldset>
+					</div>
 					<div class="col-md-12 mb-4" id="batteryConfig" data-visible="false">
 						<fieldset disabled>
 							<legend data-i18n="general.battery.title">Batterie</legend>
@@ -2938,6 +3007,47 @@
 			if (fieldset) {
 				fieldset.disabled = !active;
 			}
+		}
+
+		/* Wake-up alarm: the weekdays are one number, bit 0 = Sunday .. bit 6 = Saturday. */
+		function setAlarmDays(days) {
+			document.querySelectorAll('#alarmDays input').forEach((day) => {
+				day.checked = (days & (1 << Number(day.value))) !== 0;
+			});
+		}
+
+		function getAlarmDays() {
+			let days = 0;
+			document.querySelectorAll('#alarmDays input:checked').forEach((day) => {
+				days |= 1 << Number(day.value);
+			});
+			return days;
+		}
+
+		/* The alarm plays one of the saved assignments, so its list offers exactly those (no
+		   modification cards). An id that isn't among them - the assignment was deleted, or the
+		   list hasn't arrived yet - is still listed, so that saving doesn't silently drop it. */
+		function selectAlarmRfid(rfidId) {
+			const select = document.getElementById('alarmRfid');
+			if (rfidId && !Array.from(select.options).some((option) => option.value === rfidId)) {
+				select.add(new Option(rfidId, rfidId));
+			}
+			select.value = rfidId || '';
+		}
+
+		function fillAlarmRfidList(rfidList) {
+			const select = document.getElementById('alarmRfid');
+			const selected = select.value;
+			while (select.options.length > 1) {
+				select.remove(1);
+			}
+			for (const rfid of rfidList) {
+				if (rfid.id && rfid.playMode) {
+					const what = (rfid.mediahub && rfid.mediahub.name) || rfid.fileOrUrl;
+					select.add(new Option(rfid.id + ' – ' + what, rfid.id));
+				}
+			}
+			selectAlarmRfid(selected);
 		}
 
 		/* A browser enforces maxlength silently: surplus characters are dropped while typing and
@@ -4826,6 +4936,22 @@
 				$('#offsetVoltage').bootstrapSlider('setValue', batSettings.offsetVoltage);
 				$('#voltageCheckInterval').bootstrapSlider('setValue', batSettings.voltageCheckInterval);
 			}
+			// wake-up alarm
+			let alarmSettings = settings.alarm;
+			if (alarmSettings) {
+				$('#alarmEnabled').prop('checked', alarmSettings.enabled);
+				setSettingsSectionActive(document.getElementById('alarmSection'), alarmSettings.enabled);
+				$('#alarmTime').val(alarmSettings.time);
+				setAlarmDays(alarmSettings.days);
+				selectAlarmRfid(alarmSettings.rfid);
+				$('#alarmVolume').val(alarmSettings.volume);
+				if (alarmSettings.deviceTime !== undefined) {
+					// the defaults don't come with a time: leave what is shown
+					$('#alarmDeviceTimeValue').text(alarmSettings.deviceTime);
+					document.getElementById('alarmDeviceTime').setAttribute('data-visible', alarmSettings.deviceTime !== '');
+					document.getElementById('alarmTimeUnknown').setAttribute('data-visible', alarmSettings.deviceTime === '');
+				}
+			}
 			// ftp
 			let ftpSettings = settings.ftp;
 			if (ftpSettings) {
@@ -4893,7 +5019,7 @@
 			'general-rfidreader': ['general'],
 			'general-encoder': ['general', 'rotary', 'buttons'],
 			'general-led': ['led'],
-			'general-power': ['general', 'battery'],
+			'general-power': ['general', 'battery', 'alarm'],
 			wifi: ['wifi'],
 			mqtt: ['mqtt'],
 			ftp: ['ftp']
@@ -5099,6 +5225,7 @@
 		const rfidListSavedAssignments = document.getElementById("rfidListSavedAssignments");
 		async function rebuildRFIDList() {
 			var rfidList = await (await fetch("http://" + host + "/rfid")).json();
+			fillAlarmRfidList(rfidList);
 			var rfidActive = document.getElementById('rfidIdMusic').value;
 			rfidListSavedAssignments.innerHTML = "";
 			console.log(rfidList.length + ' nvs rfid entries received.');
@@ -5414,6 +5541,13 @@
 					warnSoundOnce: $('#batWarnOnce').prop('checked'),
 					warnSoundFile: $('#batWarnFile').val(),
 					voltageCheckInterval: Number($('#voltageCheckInterval').val())
+				},
+				"alarm": {
+					enabled: $('#alarmEnabled').prop('checked'),
+					time: $('#alarmTime').val(),
+					days: getAlarmDays(),
+					rfid: $('#alarmRfid').val(),
+					volume: Number($('#alarmVolume').val())
 				},
 				"playlist": {
 					sortMode: Number($('#playlistSortMode').val()),

@@ -180,7 +180,34 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
     setSettingsSectionActive(criticalSection, true);
     const includedWhenFeatureOn = criticalVoltage.willValidate;
 
-    return { tabResult, initiallyExcluded, excludedWhileFeatureOff, includedWhenFeatureOn };
+    // The alarm settings only count while the alarm is switched on.
+    const alarmEnabled = document.getElementById('alarmEnabled');
+    const alarmSection = document.getElementById('alarmSection');
+    const alarmTime = document.getElementById('alarmTime');
+    const alarmRfid = document.getElementById('alarmRfid');
+    const alarmState = () => ({ visible: alarmSection.getAttribute('data-visible'), validated: alarmTime.willValidate });
+    const alarmInitially = alarmState();
+    alarmEnabled.checked = true;
+    alarmEnabled.dispatchEvent(new Event('change', { bubbles: true }));
+    const alarmSwitchedOn = alarmState();
+    // Offers the saved assignments without the modification cards, and keeps an id it doesn't know.
+    fillAlarmRfidList([
+      { id: '900000000001', fileOrUrl: '/music/morning', playMode: 3 },
+      { id: '123456789012', modId: 101 },
+    ]);
+    selectAlarmRfid('900000000002');
+    setAlarmDays(0b0111110);
+    const alarm = {
+      inPowerTab: document.getElementById('general-power').contains(alarmSection),
+      initially: alarmInitially,
+      switchedOn: alarmSwitchedOn,
+      rfidOptions: Array.from(alarmRfid.options).map((option) => option.value),
+      rfidSelected: alarmRfid.value,
+      days: getAlarmDays(),
+      sunday: document.getElementById('alarmDay0').checked,
+    };
+
+    return { tabResult, initiallyExcluded, excludedWhileFeatureOff, includedWhenFeatureOn, alarm };
   })()`);
 
   assert.deepEqual(result.tabResult, {
@@ -189,6 +216,15 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
     focusedId: "validationTestControl",
     powerTabActive: true,
     mainTabActive: true,
+  });
+  assert.deepEqual(result.alarm, {
+    inPowerTab: true,
+    initially: { visible: "false", validated: false },
+    switchedOn: { visible: "true", validated: true },
+    rfidOptions: ["", "900000000001", "900000000002"],
+    rfidSelected: "900000000002",
+    days: 62,
+    sunday: false,
   });
   assert.equal(result.initiallyExcluded, true);
   assert.equal(result.excludedWhileFeatureOff, true);

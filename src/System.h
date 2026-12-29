@@ -33,6 +33,19 @@ uint8_t System_GetSleepTimerRemainingMinutes(void);
 void System_SetNightmode(bool enabled);
 bool System_GetNightmode(void);
 void System_ToggleNightmode(void);
+// Wake-up alarm: plays an RFID assignment at a time of day and wakes the box from deep-sleep for it.
+// To be called after the alarm settings were written to NVS.
+void System_ReloadAlarm(void);
+// To be called when NTP has set the clock.
+void System_NotifyTimeSynced(void);
+// True if the clock was set (NTP) since the box was powered on. Without that there is no alarm.
+bool System_IsTimeKnown(void);
+// True if it was the alarm that woke the box from deep-sleep.
+bool System_IsAlarmWakeup(void);
+// For code that sends the box back to deep-sleep on its own, right after a wake-up (LPCD without a
+// known card): sets the timer again for the alarm the box was sleeping towards. Call it right before
+// esp_deep_sleep_start().
+void System_RearmAlarmWakeup(void);
 void System_SetLockControls(bool value);
 void System_ToggleLockControls(void);
 bool System_AreControlsLocked(void);

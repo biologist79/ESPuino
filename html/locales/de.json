@@ -618,6 +618,29 @@
 			"inactivity": "Inaktivität nach (in Minuten)",
 			"inactivityExp": "Zeit in Minuten ohne Bedienung, nach der ESPuino automatisch in den Ruhezustand (Deep Sleep) wechselt."
 		},
+		"alarm": {
+			"title": "Wecker",
+			"enabled": "Zu einer festen Uhrzeit aufwachen und abspielen",
+			"enabledExp": "Zur eingestellten Uhrzeit startet ESPuino eine RFID-Zuweisung, so als wäre die Karte aufgelegt worden. Dafür wacht er von selbst aus dem Deep Sleep auf, auch im Akkubetrieb. Die Uhrzeit kommt aus dem Internet (NTP): Nachdem ESPuino am Hauptschalter eingeschaltet wurde, braucht er einmal WLAN. Im Deep Sleep läuft seine interne Uhr weiter, kann nach einer Nacht aber um ein paar Minuten abweichen. ESPuino wacht deshalb bis zu drei Minuten früher auf, um die Uhr per WLAN zu stellen. Nichts wird abgespielt, solange bereits etwas läuft, im Bluetooth-Modus oder wenn sich ESPuino wegen kritisch niedrigem Akkustand abgeschaltet hat. Ein am Hauptschalter ausgeschalteter ESPuino kann nicht aufwachen. Es gilt die Zeitzone, mit der die Firmware gebaut wurde (settings.h).",
+			"time": "Uhrzeit",
+			"days": "Tage",
+			"day": {
+				"0": "So",
+				"1": "Mo",
+				"2": "Di",
+				"3": "Mi",
+				"4": "Do",
+				"5": "Fr",
+				"6": "Sa"
+			},
+			"rfid": "Abzuspielende RFID-Zuweisung",
+			"rfidExp": "Eine der gespeicherten RFID-Zuweisungen. Eine echte Karte braucht es dafür nicht: Im Tab RFID lässt sich eine beliebige 12-stellige Nummer als <a href=\"https://forum.espuino.de/t/virtual-rfid-cards\" target=\"_blank\">virtuelle</a> Karte zuweisen, z. B. 900000000001.",
+			"rfidSelect": "Bitte auswählen...",
+			"volume": "Lautstärke (0 = unverändert)",
+			"volumeExp": "Lautstärke, die beim Start des Weckers gesetzt wird; die Maximallautstärke gilt weiterhin. Bei 0 bleibt die Lautstärke, wie sie ist - nach dem Aufwachen ist das die Lautstärke, mit der ESPuino startet.",
+			"deviceTime": "Uhrzeit des ESPuino:",
+			"timeUnknown": "ESPuino kennt die Uhrzeit noch nicht (seit dem Einschalten kein WLAN). Bis dahin spielt er den Wecker nicht ab und wacht auch nicht dafür auf."
+		},
 		"battery": {
 			"title": "Batterie",
 			"lowWarning": "Unter dieser Spannung (in Volt) wird eine Warnung angezeigt",

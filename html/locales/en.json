@@ -618,6 +618,29 @@
 			"inactivity": "After n minutes inactivity",
 			"inactivityExp": "Time in minutes without any interaction after which ESPuino automatically goes to sleep (deep sleep)."
 		},
+		"alarm": {
+			"title": "Alarm",
+			"enabled": "Wake up and play at a set time",
+			"enabledExp": "At the set time ESPuino starts an RFID assignment as if its card was applied. It wakes up from deep sleep on its own to do so, also when running on battery. The time comes from the internet (NTP): after ESPuino was switched on with the power switch, it needs WiFi once. In deep sleep its internal clock keeps running, but it may be off by a few minutes after a night. ESPuino therefore wakes up as much as three minutes early to set the clock via WiFi. Nothing is played while something else is playing, in Bluetooth mode, or when ESPuino switched off because of a critically low battery. An ESPuino switched off with the power switch cannot wake up. The time zone is the one the firmware was built with (settings.h).",
+			"time": "Time",
+			"days": "Days",
+			"day": {
+				"0": "Su",
+				"1": "Mo",
+				"2": "Tu",
+				"3": "We",
+				"4": "Th",
+				"5": "Fr",
+				"6": "Sa"
+			},
+			"rfid": "RFID assignment to play",
+			"rfidExp": "One of the saved RFID assignments. No real card is needed for it: on the RFID tab any 12-digit number can be assigned as a <a href=\"https://forum.espuino.de/t/virtual-rfid-cards\" target=\"_blank\">virtual</a> card, e.g. 900000000001.",
+			"rfidSelect": "Please select...",
+			"volume": "Volume (0 = unchanged)",
+			"volumeExp": "Volume that is set when the alarm starts; the maximum volume still applies. With 0 the volume stays as it is - after waking up that is the volume ESPuino starts with.",
+			"deviceTime": "Time on ESPuino:",
+			"timeUnknown": "ESPuino doesn't know the time yet (no WiFi since it was powered on). Until it does, it neither plays the alarm nor wakes up for it."
+		},
 		"battery": {
 			"title": "Battery",
 			"lowWarning": "Show warning below this threshold (in volt)",
