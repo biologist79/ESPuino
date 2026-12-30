@@ -256,7 +256,9 @@
 			"useAsBatteryWarning": "Définir comme alerte batterie",
 			"useAsBatteryWarningDone": "Défini comme alerte batterie",
 			"useAsStartupSound": "Définir comme son de démarrage",
-			"useAsStartupSoundDone": "Défini comme son de démarrage"
+			"useAsStartupSoundDone": "Défini comme son de démarrage",
+			"useAsShutdownSound": "Définir comme son d'extinction",
+			"useAsShutdownSoundDone": "Défini comme son d'extinction"
 		},
 		"files": {
 			"title": "Fichiers",
@@ -601,6 +603,10 @@
 			"startupSoundExp": "Joue une fois un fichier audio depuis la carte SD après la mise en marche, dès que le haut-parleur est prêt. Poser une carte l'interrompt aussitôt. Avec <em>Lire la dernière balise RFID au redémarrage</em>, le son de démarrage est joué d'abord, puis la dernière balise. Il n'est pas joué après un redémarrage (p. ex. une mise à jour du firmware) ni en mode Bluetooth et est coupé après 30 secondes.",
 			"startupSoundFile": "Fichier du son de démarrage",
 			"startupSoundFileExp": "Chemin du fichier audio sur la carte SD. Le plus simple est de le choisir dans l'explorateur de fichiers par un clic droit, « Définir comme son de démarrage ». Si le fichier manque, rien n'est joué et seule une erreur est journalisée.",
+			"shutdownSound": "Jouer un son d'extinction",
+			"shutdownSoundExp": "Joue un fichier audio depuis la carte SD avant l'extinction – mais seulement si vous éteignez la box vous-même (bouton, encodeur rotatif, télécommande, carte de modification <em>Mise en veille immédiate</em> ou interface web). Si elle s'éteint d'elle-même (minuterie de sommeil, fin de la playlist, inactivité, batterie vide) ou via MQTT, elle reste silencieuse, de même tant qu'une minuterie de sommeil ou le mode nuit est actif – pour ne pas réveiller un enfant qui vient de s'endormir. Une lecture en cours est d'abord arrêtée. Il n'est pas joué en mode Bluetooth et est coupé après 10 secondes.",
+			"shutdownSoundFile": "Fichier du son d'extinction",
+			"shutdownSoundFileExp": "Chemin du fichier audio sur la carte SD. Le plus simple est de le choisir dans l'explorateur de fichiers par un clic droit, « Définir comme son d'extinction ». Si le fichier manque, rien n'est joué et seule une erreur est journalisée.",
 			"pauseOnMinVolume": "Pause au volume minimal",
 			"pauseOnMinVolumeExp": "La lecture est mise en pause lorsque le volume atteint le minimum. Plus d'infos <a href='https://forum.espuino.de/t/lautstaerke-0-pause/1631' target='_blank'>ici</a>.",
 			"nightVolumeLimit": "Limiter le volume en mode nuit",

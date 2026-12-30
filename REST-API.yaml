@@ -924,7 +924,7 @@ paths:
   /shutdown:
     post:
       summary: Shutdown ESPuino.
-      description: Performs a shutdown (deep-sleep) of ESPuino. No parameters required.
+      description: Performs a shutdown (deep-sleep) of ESPuino. No parameters required. Counts as a shutdown by the user, so the shutdown sound is played first if one is configured (unless a sleep timer or night mode is active).
       responses:
         "200":
           description: Successful response for ESPuino shutdown.

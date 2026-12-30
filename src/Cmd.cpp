@@ -367,7 +367,8 @@ void Cmd_Action(const uint16_t mod) {
 		}
 
 		case CMD_SLEEPMODE: {
-			System_RequestSleep();
+			// Button, rotary encoder, modification card or web interface: someone switches the box off now
+			System_RequestSleepByUser();
 			break;
 		}
 

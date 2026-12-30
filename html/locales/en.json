@@ -256,7 +256,9 @@
 			"useAsBatteryWarning": "Use as battery warning",
 			"useAsBatteryWarningDone": "Set as the battery warning",
 			"useAsStartupSound": "Use as startup sound",
-			"useAsStartupSoundDone": "Set as the startup sound"
+			"useAsStartupSoundDone": "Set as the startup sound",
+			"useAsShutdownSound": "Use as shutdown sound",
+			"useAsShutdownSoundDone": "Set as the shutdown sound"
 		},
 		"files": {
 			"title": "Files",
@@ -601,6 +603,10 @@
 			"startupSoundExp": "Plays an audio file from the SD card once after switching on, as soon as the speaker is ready. Applying a card stops it right away. With <em>Play last RFID tag on restart</em> the startup sound comes first and the last tag follows. It is not played after a restart (e.g. a firmware update) or in Bluetooth mode and is cut off after 30 seconds.",
 			"startupSoundFile": "Startup sound file",
 			"startupSoundFileExp": "Path to the audio file on the SD card. The easiest way to pick it is a right-click in the file browser, \"Use as startup sound\". If the file is missing, nothing is played and only an error is logged.",
+			"shutdownSound": "Play a shutdown sound",
+			"shutdownSoundExp": "Plays an audio file from the SD card before switching off – but only if you switch the box off yourself (button, rotary encoder, remote control, modification card <em>Sleep immediately</em> or web interface). If it switches off on its own (sleep timer, end of playlist, inactivity, empty battery) or via MQTT it stays silent, and so it does while a sleep timer or night mode is active – so a child who has just fallen asleep isn't woken up again. Running playback is ended first. It is not played in Bluetooth mode and is cut off after 10 seconds.",
+			"shutdownSoundFile": "Shutdown sound file",
+			"shutdownSoundFileExp": "Path to the audio file on the SD card. The easiest way to pick it is a right-click in the file browser, \"Use as shutdown sound\". If the file is missing, nothing is played and only an error is logged.",
 			"pauseOnMinVolume": "Pause at minimum volume",
 			"pauseOnMinVolumeExp": "Playback is paused when the volume reaches the minimum level. More information <a href='https://forum.espuino.de/t/lautstaerke-0-pause/1631' target='_blank'>here</a>",
 			"nightVolumeLimit": "Limit volume in night mode",

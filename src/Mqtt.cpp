@@ -604,6 +604,8 @@ void Mqtt_ClientCallback(const char *topic_buf, uint32_t topic_length, const cha
 		// Go to sleep?
 		if (reduced_topic_str == topicSleep) {
 			if (payload_str == "OFF" || payload_str == "0") {
+				// Not System_RequestSleepByUser(): this is what home automation uses to switch the box off
+				// in the evening, so it must not play the shutdown sound.
 				System_RequestSleep();
 			}
 		}

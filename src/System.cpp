@@ -34,6 +34,7 @@ Preferences gPrefsSettings;
 std::atomic<uint32_t> System_LastTimeActiveTimestamp {0u}; // Timestamp of last user-interaction
 std::atomic<uint32_t> System_SleepTimerStartTimestamp {0u}; // Flag if sleep-timer is active
 std::atomic<bool> System_GoToSleep = false; // Flag for turning uC immediately into deepsleep
+static std::atomic<bool> System_SleepRequestedByUser = false; // Shutdown was asked for by the user (see System_RequestSleepByUser)
 std::atomic<bool> System_Sleeping = false; // Flag for turning into deepsleep is in progress
 std::atomic<bool> System_Rebooting = false; // Flag for rebooting is in progress
 std::atomic<bool> System_LockControls = false; // Flag if buttons and rotary encoder is locked
@@ -148,6 +149,11 @@ void System_UpdateActivityTimer(void) {
 }
 
 void System_RequestSleep(void) {
+	System_GoToSleep = true;
+}
+
+void System_RequestSleepByUser(void) {
+	System_SleepRequestedByUser = true; // first, System_GoToSleep is what the loop task waits for
 	System_GoToSleep = true;
 }
 
@@ -364,10 +370,62 @@ void System_RebootHandler(void) {
 	}
 }
 
+// Shutdown sound: played before the box powers down, but only if it was the user who switched it off
+// (System_RequestSleepByUser). A box that goes to sleep on its own stays silent, and so does one that is
+// switched off while a sleep timer or the night mode is active -- in both cases a child may just have
+// fallen asleep. Returns true as long as the sound holds back the shutdown. That is bounded by
+// shutdownSoundMaxMs, whatever the player does: the box always turns off.
+static bool System_ShutdownSoundHoldsBackSleep(void) {
+	enum class State : uint8_t {
+		Undecided,
+		Playing,
+		Done
+	};
+	static constexpr uint32_t shutdownSoundMaxMs = 10000;
+	static State state = State::Undecided;
+	static uint32_t startedAt = 0;
+
+	switch (state) {
+		case State::Undecided:
+			state = State::Done; // decided once, with what is known when the shutdown starts
+			if (!System_SleepRequestedByUser || !gPrefsSettings.getBool("shutdSound", false)) {
+				return false;
+			}
+			if (System_IsSleepTimerEnabled() || System_GetNightmode()) {
+				Log_Println(shutdownSoundSkipped, LOGLEVEL_INFO);
+				return false;
+			}
+			if (!AudioPlayer_PlayShutdownSound()) {
+				return false;
+			}
+			startedAt = millis();
+			state = State::Playing;
+			return true;
+
+		case State::Playing:
+			if (!AudioPlayer_IsShutdownSoundPlaying()) {
+				state = State::Done;
+				return false;
+			}
+			if ((millis() - startedAt) >= shutdownSoundMaxMs) {
+				Log_Println(shutdownSoundTimeout, LOGLEVEL_NOTICE);
+				state = State::Done;
+				return false;
+			}
+			return true;
+
+		default:
+			return false;
+	}
+}
+
 // Puts uC to deep-sleep if flag is set
 void System_DeepSleepManager(void) {
 	if (System_GoToSleep) {
 		if (System_Sleeping) {
+			return;
+		}
+		if (System_ShutdownSoundHoldsBackSleep()) {
 			return;
 		}
 

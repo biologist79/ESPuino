@@ -617,7 +617,7 @@ void webserverStart(void) {
 		// ESP-shutdown
 		wServer.on("/shutdown", HTTP_POST, [](AsyncWebServerRequest *request) {
 			request->send(200, "text/html", shutdownWebsite);
-			System_RequestSleep();
+			System_RequestSleepByUser();
 		});
 
 #ifdef CONFIG_FREERTOS_USE_TRACE_FACILITY
@@ -864,6 +864,11 @@ WebsocketCodeType JSONToSettings(JsonObject doc) {
 			success = success && (gPrefsSettings.putBool("startSound", generalObj["startupSound"].as<bool>()) != 0);
 			const char *startupSoundFile = generalObj["startupSoundFile"].as<const char *>();
 			gPrefsSettings.putString("startSoundFile", startupSoundFile ? startupSoundFile : "");
+		}
+		if (generalObj["shutdownSound"].is<bool>()) {
+			success = success && (gPrefsSettings.putBool("shutdSound", generalObj["shutdownSound"].as<bool>()) != 0);
+			const char *shutdownSoundFile = generalObj["shutdownSoundFile"].as<const char *>();
+			gPrefsSettings.putString("shutdSoundFile", shutdownSoundFile ? shutdownSoundFile : "");
 		}
 		success = success && (gPrefsSettings.putBool("pauseRfidRem", generalObj["pauseIfRfidRemoved"].as<bool>()) != 0);
 		success = success && (gPrefsSettings.putBool("dAccRfidTwice", generalObj["dontAcceptRfidTwice"].as<bool>()) != 0);
@@ -1355,6 +1360,8 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		generalObj["playLastRfidOnReboot"].set(gPrefsSettings.getBool("playLastOnBoot", false)); // PLAY_LAST_RFID_AFTER_REBOOT
 		generalObj["startupSound"].set(gPrefsSettings.getBool("startSound", false)); // startup sound
 		generalObj["startupSoundFile"].set(gPrefsSettings.getString("startSoundFile", ""));
+		generalObj["shutdownSound"].set(gPrefsSettings.getBool("shutdSound", false)); // shutdown sound (manual shutdown only)
+		generalObj["shutdownSoundFile"].set(gPrefsSettings.getString("shutdSoundFile", ""));
 		generalObj["pauseIfRfidRemoved"].set(gPrefsSettings.getBool("pauseRfidRem", false)); // PAUSE_WHEN_RFID_REMOVED
 		generalObj["dontAcceptRfidTwice"].set(gPrefsSettings.getBool("dAccRfidTwice", false)); // DONT_ACCEPT_SAME_RFID_TWICE
 		generalObj["resumeOnSameRfid"].set(gPrefsSettings.getBool("p2pSameRfid", false)); // RESUME_ON_SAME_RFID
@@ -1542,6 +1549,8 @@ static void settingsToJSON(JsonObject obj, const String section) {
 		genSettings["playLastRfidOnReboot"].set(false); // PLAY_LAST_RFID_AFTER_REBOOT
 		genSettings["startupSound"].set(false); // startup sound
 		genSettings["startupSoundFile"].set("");
+		genSettings["shutdownSound"].set(false); // shutdown sound
+		genSettings["shutdownSoundFile"].set("");
 		genSettings["pauseIfRfidRemoved"].set(false); // PAUSE_WHEN_RFID_REMOVED
 		genSettings["dontAcceptRfidTwice"].set(false); // DONT_ACCEPT_SAME_RFID_TWICE
 		genSettings["resumeOnSameRfid"].set(false); // RESUME_ON_SAME_RFID
