@@ -180,6 +180,8 @@ static void freeUploadBuffersWhenIdle() {
 
 // How long the upload handler waits for the storage task (a free buffer, the end of the last write)
 static constexpr uint32_t uploadWaitTimeoutMs = 30000;
+// A longer wait for a free buffer is logged: it tells a slow SD card from data that arrives late (WiFi, client)
+static constexpr uint32_t uploadSlowSdLogMs = 1000;
 
 // Waits until the storage task has emptied the buffer to write next. Returns false if the upload was
 // aborted or the buffer didn't get free in time (the upload is aborted then).
@@ -198,6 +200,10 @@ static bool waitForUploadBuffer() {
 		}
 		esp_task_wdt_reset();
 		vTaskDelay(2u);
+	}
+	const uint32_t waitedMs = millis() - start;
+	if (waitedMs >= uploadSlowSdLogMs) {
+		Log_Printf(LOGLEVEL_NOTICE, "Upload waited %" PRIu32 " ms for the SD card", waitedMs);
 	}
 	return true;
 }
