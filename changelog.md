@@ -2,6 +2,8 @@
 
 ## DEV-branch
 
+* 30.12.2026: Web: "Reset" now also works on the WiFi, MQTT and FTP tabs and only affects the current (sub-)tab; the seek steps are no longer reset to 0. A single indicator LED now uses the configured progress hues. Thanks to sfields! [#482](https://github.com/biologist79/ESPuino/pull/482)
+* 30.12.2026: Web: fix a script error when the settings are loaded for the first time, which could leave wrong numbers next to the sliders.
 * 29.12.2026: Web: a file upload is no longer aborted when no data arrives for 3 seconds (e.g. weak WiFi), which the web interface reported as "Upload error: Upload error". It now ends after 30 seconds without data, like the other waits of the upload.
 * 28.12.2026: PN5180: without a connected reader, the log is no longer flooded with "Reading more than 508 bytes", and random data is no longer mistaken for a card (which also ended Bluetooth mode). Thanks to sfields!
 * 25.12.2026: WiFi: new setting "WiFi power saving" (default on). Switch it off if the webinterface is sluggish or unreachable at times; costs more power while WiFi is on (forum #5179).

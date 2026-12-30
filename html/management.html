@@ -823,7 +823,7 @@
 							</div>
 						</div>
 						<div>
-							<button type="reset" class="btn btn-warning" data-i18n="reset"></button>&nbsp;<button
+							<button type="button" class="btn btn-warning" data-i18n="reset" onclick="resetSettings('wifi')"></button>&nbsp;<button
 								type="submit" class="btn btn-primary" data-i18n="wifi.saveButton"></button>
 						</div>
 						</div>
@@ -1306,7 +1306,7 @@
 						</div>
 					</div>
 					<div id="mqttFormButtons">
-						<button type="reset" class="btn btn-warning" data-i18n="reset"></button>&nbsp;<button
+						<button type="button" class="btn btn-warning" data-i18n="reset" onclick="resetSettings('mqtt')"></button>&nbsp;<button
 							type="submit" class="btn btn-primary" data-i18n="mqtt.saveButton"></button>
 					</div>
 					</div>
@@ -1346,7 +1346,7 @@
 							</div>
 						</div>
 					<div>
-						<button type="reset" class="btn btn-warning" data-i18n="reset"></button>&nbsp;<button
+						<button type="button" class="btn btn-warning" data-i18n="reset" onclick="resetSettings('ftp')"></button>&nbsp;<button
 							type="submit" class="btn btn-primary" data-i18n="ftp.saveButton"></button>
 					</div>
 					</div>
@@ -1697,7 +1697,7 @@
 					</div>
 					<div>
 						<button type="button" class="btn btn-warning" data-i18n="reset"
-							onclick="resetSettings()"></button>&nbsp;<button type="submit" class="btn btn-primary"
+							onclick="resetSettings('general-playback')"></button>&nbsp;<button type="submit" class="btn btn-primary"
 							data-i18n="general.saveButton"></button>
 					</div>
 						</div>
@@ -1805,7 +1805,7 @@
 					</div>
 					<div>
 						<button type="button" class="btn btn-warning" data-i18n="reset"
-							onclick="resetSettings()"></button>&nbsp;<button type="submit" class="btn btn-primary"
+							onclick="resetSettings('general-rfidreader')"></button>&nbsp;<button type="submit" class="btn btn-primary"
 							data-i18n="general.saveButton"></button>
 					</div>
 						</div>
@@ -2082,7 +2082,7 @@
 					</div>
 					<div>
 						<button type="button" class="btn btn-warning" data-i18n="reset"
-							onclick="resetSettings()"></button>&nbsp;<button type="submit" class="btn btn-primary"
+							onclick="resetSettings('general-encoder')"></button>&nbsp;<button type="submit" class="btn btn-primary"
 							data-i18n="general.saveButton"></button>
 					</div>
 						</div>
@@ -2336,7 +2336,7 @@
 					</div>
 					<div>
 						<button type="button" class="btn btn-warning" data-i18n="reset"
-							onclick="resetSettings()"></button>&nbsp;<button type="submit" class="btn btn-primary"
+							onclick="resetSettings('general-led')"></button>&nbsp;<button type="submit" class="btn btn-primary"
 							data-i18n="general.saveButton"></button>
 					</div>
 						</div>
@@ -2567,7 +2567,7 @@
 					</div>
 					<div>
 						<button type="button" class="btn btn-warning" data-i18n="reset"
-							onclick="resetSettings()"></button>&nbsp;<button type="submit" class="btn btn-primary"
+							onclick="resetSettings('general-power')"></button>&nbsp;<button type="submit" class="btn btn-primary"
 							data-i18n="general.saveButton"></button>
 					</div>
 						</div>
@@ -4619,15 +4619,45 @@
 			}
 		}
 
-		async function fillSettings(settings) {
+		function selectActiveTabFromLocalStorage() {
+			/* Load last selected tab from local storage and set it as active*/
+			ActiveTab = localStorage.getItem("active-tab");
+			if (ActiveTab == null) {
+				ActiveTab = "nav-rfid-tab";
+			}
+			console.log("ActiveTab: " + ActiveTab);
+			document.querySelectorAll('.main-tab-item').forEach((element) => {
+				element.classList.remove('active');
+				element.setAttribute("aria-selected", false);
+				if (ActiveTab == element.id) {
+					element.classList.add('active');
+					element.setAttribute("aria-selected", true);
+				}
+			});
+			document.querySelectorAll('.main-tab-pane').forEach((element) => {
+				console.log("element id:", element.id);
+				element.classList.remove('active');
+				element.classList.remove('show');
+				if (ActiveTab.replace("-tab", "") == element.id) {
+					element.classList.add('active');
+					element.classList.add('show');
+				}
+			});
+		}
+
+		// stateFromBox = false: only show the values in the form (e.g. defaults on reset)
+		// and keep the browser's copy of the box settings (window.settings etc.) unchanged.
+		async function fillSettings(settings, stateFromBox = true) {
 			if (!settings) {
 				return false;
 			}
 			// update global settings
-			window.settings = {
-				...window.settings,
-				...settings
-			};
+			if (stateFromBox) {
+				window.settings = {
+					...window.settings,
+					...settings
+				};
+			}
 
 			// general
 			let genSettings = settings.general;
@@ -4689,7 +4719,7 @@
 				showStoredSecret("apPassword", wifiSettings.apPasswordSet, "wifi.apPassword.placeholder");
 				document.getElementById("apTimeout").value = wifiSettings.apTimeout;
 				// set title to hostname
-				setTitle(wifiSettings.hostname);
+				if (stateFromBox) setTitle(wifiSettings.hostname);
 			}
 			// ssids
 			let ssidSettings = settings.ssids;
@@ -4705,8 +4735,10 @@
 				$('#atmoBrightness').bootstrapSlider('setValue', ledSettings.atmoBrightness);
 				document.getElementById('led_numIndicator').value = ledSettings.numIndicator;
 				document.getElementById('led_numControl').value = ledSettings.numControl;
-				lastNumIndicatorLeds = ledSettings.numIndicator;
-				lastNumControlLeds = ledSettings.numControl;
+				if (stateFromBox) {
+					lastNumIndicatorLeds = ledSettings.numIndicator;
+					lastNumControlLeds = ledSettings.numControl;
+				}
 				listControlColors(ledSettings.numControl, ledSettings.controlColors);
 				document.getElementById('led_idleDots').value = ledSettings.numIdleDots;
 				$('#led_hueStart').bootstrapSlider('setValue', ledSettings.hueStart);
@@ -4855,13 +4887,53 @@
 			}
 			Slider_SyncAllBadges();
 		}
-		async function resetSettings() {
+		// settings sections which are edited on each tab
+		const tabSections = {
+			'general-playback': ['general', 'playlist'],
+			'general-rfidreader': ['general'],
+			'general-encoder': ['general', 'rotary', 'buttons'],
+			'general-led': ['led'],
+			'general-power': ['general', 'battery'],
+			wifi: ['wifi'],
+			mqtt: ['mqtt'],
+			ftp: ['ftp']
+		};
+		// The "general" section is spread over several sub-tabs: remember the fields of all other sub-tabs.
+		// Returns a function which restores them.
+		function keepOtherSubTabs(tab) {
+			const fields = tab.startsWith('general-')
+				? [...document.querySelectorAll(`#GeneralSubTabContent > .tab-pane:not(#${tab}) :is(input, select)`)]
+				: [];
+			const saved = fields.map((field) => ({
+				field,
+				value: $(field).data('slider') ? $(field).bootstrapSlider('getValue') : field.value,
+				checked: field.checked,
+				disabled: field.disabled
+			}));
+			return () => {
+				saved.forEach(({ field, value, checked, disabled }) => {
+					if ($(field).data('slider')) {
+						$(field).bootstrapSlider('setValue', value);
+					} else {
+						field.value = value;
+					}
+					field.checked = checked;
+					field.disabled = disabled;
+				});
+				updateRfidReaderSettings();
+				Slider_SyncAllBadges();
+			};
+		}
+		async function resetSettings(tab) {
 			try {
 				const response = await fetch("http://" + host + "/settings?section=defaults");
 				if (!response.ok) throw new Error(response.statusText);
 				const obj = await response.json();
-				const data = obj.defaults ? obj.defaults : obj;
-				await fillSettings(data);
+				const defaults = obj.defaults ? obj.defaults : obj;
+				const data = Object.fromEntries(tabSections[tab].map((section) => [section, defaults[section]]));
+				const restoreOtherSubTabs = keepOtherSubTabs(tab);
+				await fillSettings(data, false);
+				restoreOtherSubTabs();
 			} catch (err) {
 				toaster.error(i18next.t("toast.error") + ": " + err.message);
 			}
@@ -6142,32 +6214,6 @@
 				lightSwitch.prop('checked', (localStorage.getItem('lightSwitch') || getSystemDefaultTheme()) == 'dark');
 				onSwitchDarkMode();
 				lightSwitch.change(onSwitchDarkMode);
-			}
-
-			function selectActiveTabFromLocalStorage() {
-				/* Load last selected tab from local storage and set it as active*/
-				ActiveTab = localStorage.getItem("active-tab");
-				if (ActiveTab == null) {
-					ActiveTab = "nav-rfid-tab";
-				}
-				console.log("ActiveTab: " + ActiveTab);
-				document.querySelectorAll('.main-tab-item').forEach((element) => {
-					element.classList.remove('active');
-					element.setAttribute("aria-selected", false);
-					if (ActiveTab == element.id) {
-						element.classList.add('active');
-						element.setAttribute("aria-selected", true);
-					}
-				});
-				document.querySelectorAll('.main-tab-pane').forEach((element) => {
-					console.log("element id:", element.id);
-					element.classList.remove('active');
-					element.classList.remove('show');
-					if (ActiveTab.replace("-tab", "") == element.id) {
-						element.classList.add('active');
-						element.classList.add('show');
-					}
-				});
 			}
 
 			function addOption(selectelement, value) {
