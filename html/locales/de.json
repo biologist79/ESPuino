@@ -52,8 +52,8 @@
 			"controlled": "Kontroll-LED",
 			"numidledots": "Anzahl LEDs im Leerlauf",
 			"offsetpause": "Pausen-LEDs zentrieren",
-			"huestart": "Farbton-Start (Playlist-Fortschritt)",
-			"hueend": "Farbton-Ende (Playlist-Fortschritt)",
+			"huestart": "Farbton-Start (Titel-Fortschritt)",
+			"hueend": "Farbton-Ende (Titel-Fortschritt)",
 			"hueatmo": "Farbton-Atmolight",
 			"satatmo": "Sättigung-Atmolight",
 			"dimmablestates": "Dimmbare Stufen",
@@ -153,7 +153,7 @@
 		},
 		"hostname": {
 			"title": "ESPuino-Name (Hostname)",
-			"placeholder": "espuino",
+			"placeholder": "ESPuino",
 			"validation": "Trage einen validen Hostnamen ein",
 			"explanation": "Das ist der Name deines ESPuinos, wie er in deinem Netzwerk erscheint."
 		},
