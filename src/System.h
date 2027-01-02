@@ -12,7 +12,13 @@ void System_Cyclic(void);
 // download) has to call it as well, or the supervisor restarts the box after two minutes.
 void System_LoopHeartbeat(void);
 void System_UpdateActivityTimer(void);
+// Shutdown that nobody asked for at this very moment: sleep timer, end of playlist, inactivity, critical
+// battery, MQTT. Always silent.
 void System_RequestSleep(void);
+// Shutdown the user asks for right now, standing next to the box or looking at the web interface: button,
+// rotary encoder, IR remote, a modification card with CMD_SLEEPMODE, web interface. Only this one may play
+// the shutdown sound first (see System_ShutdownSoundHoldsBackSleep() in System.cpp).
+void System_RequestSleepByUser(void);
 void System_Restart(void);
 // True once a restart or sleep/shutdown has been requested but not yet acted
 // on (System_Cyclic() only runs the actual restart/sleep from loop() - a

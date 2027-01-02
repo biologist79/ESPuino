@@ -100,7 +100,7 @@ async function evaluate(client, expression) {
   return result.value;
 }
 
-test("settings validation reveals hidden tabs and ignores inactive sections", async (t) => {
+async function openManagementPage(t) {
   const server = http.createServer(async (request, response) => {
     try {
       const pathname = new URL(request.url, "http://localhost").pathname;
@@ -144,6 +144,11 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
     if (await evaluate(client, "typeof validateSettingsForm === 'function'")) break;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  return client;
+}
+
+test("settings validation reveals hidden tabs and ignores inactive sections", async (t) => {
+  const client = await openManagementPage(t);
 
   const result = await evaluate(client, `(async () => {
     const form = document.querySelector('#generalConfig form');
@@ -194,3 +199,44 @@ test("settings validation reveals hidden tabs and ignores inactive sections", as
   assert.equal(result.excludedWhileFeatureOff, true);
   assert.equal(result.includedWhenFeatureOn, true);
 });
+
+// Both sounds are set up the same way.
+for (const sound of ["startupSound", "shutdownSound"]) {
+  test(`${sound} checkbox gates its file field`, async (t) => {
+    const client = await openManagementPage(t);
+
+    const result = await evaluate(client, `(async () => {
+      const checkbox = document.getElementById('${sound}');
+      const section = document.getElementById('${sound}Section');
+      const file = document.getElementById('${sound}File');
+      const state = () => ({ visible: section.getAttribute('data-visible'), fileDisabled: file.matches(':disabled') });
+      const toggle = (checked) => {
+        checkbox.checked = checked;
+        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+        return state();
+      };
+
+      const initially = state();
+      // The change handler is attached in $(document).ready(), which may still be outstanding.
+      let switchedOn = toggle(true);
+      for (let attempt = 0; attempt < 100 && switchedOn.fileDisabled; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        switchedOn = toggle(true);
+      }
+
+      return {
+        inPlaybackTab: document.getElementById('general-playback').contains(section),
+        initially,
+        switchedOn,
+        switchedOff: toggle(false),
+      };
+    })()`);
+
+    assert.deepEqual(result, {
+      inPlaybackTab: true,
+      initially: { visible: "false", fileDisabled: true },
+      switchedOn: { visible: "true", fileDisabled: false },
+      switchedOff: { visible: "false", fileDisabled: true },
+    });
+  });
+}

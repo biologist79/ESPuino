@@ -5,9 +5,11 @@
 * 30.12.2026: Web: "Reset" now also works on the WiFi, MQTT and FTP tabs and only affects the current (sub-)tab; the seek steps are no longer reset to 0. A single indicator LED now uses the configured progress hues. Thanks to sfields! [#482](https://github.com/biologist79/ESPuino/pull/482)
 * 30.12.2026: Web: fix a script error when the settings are loaded for the first time, which could leave wrong numbers next to the sliders.
 * 29.12.2026: Web: a file upload is no longer aborted when no data arrives for 3 seconds (e.g. weak WiFi), which the web interface reported as "Upload error: Upload error". It now ends after 30 seconds without data, like the other waits of the upload.
+* 29.12.2026: Optionally play a shutdown sound, set up like the startup sound (General -> Playback or "Use as shutdown sound" in the file browser). It is only played when the user switches the box off (button, IR remote, modification card, web interface) and not while a sleep timer or night mode is active, so it can't wake a child who has just fallen asleep.
 * 28.12.2026: PN5180: without a connected reader, the log is no longer flooded with "Reading more than 508 bytes", and random data is no longer mistaken for a card (which also ended Bluetooth mode). Thanks to sfields!
 * 25.12.2026: WiFi: new setting "WiFi power saving" (default on). Switch it off if the webinterface is sluggish or unreachable at times; costs more power while WiFi is on (forum #5179).
 * 25.12.2026: PN5180: ISO-15693 cards could come back as "phantom card" long after they were removed, which restarted the last playlist. Short or garbled responses are now discarded, and a new ISO-15693 card is only accepted after a second, matching read (forum #5179).
+* 23.12.2026: Optionally play a startup sound: an audio file from the SD card that is played once after switching on. Off by default; set it up under General -> Playback or, like the battery warning, by right-clicking a file in the file browser ("Use as startup sound"). Discussion: [forum #769](https://forum.espuino.de/t/audio-feedback-fuer-aktionen-und-beim-start/769/10).
 * 29.11.2026: Hardware: the KiCad and JLCPCB files of the mini4L, the headphone PCB and the rotary encoder baseplate are now published under [Hardware](Hardware) as well. The mini4L JLCPCB files haven't been checked again, see the README there.
 
 ## Version 3.3 (29.11.2026)

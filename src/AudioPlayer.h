@@ -124,7 +124,21 @@ void AudioPlayer_SetupVolumeAndAmps(void);
 // announcement runs nothing about it is reported to the web interface or MQTT -- from the outside the
 // interruption is invisible. Returns false (and changes nothing) when there is nothing to interrupt,
 // the file is missing, or it cannot be opened. Call from the main loop task, like AudioPlayer_Cyclic().
-bool AudioPlayer_PlayAnnouncement(const char *path);
+// The startup and the shutdown sound are the other way round ("standalone"): the file is only played while
+// the player is idle, and when it has finished the player simply is idle again.
+enum class AnnouncementType : uint8_t {
+	Interruption, // interrupts playback and returns to it (battery warning)
+	StartupSound,
+	ShutdownSound,
+};
+bool AudioPlayer_PlayAnnouncement(const char *path, const AnnouncementType type = AnnouncementType::Interruption);
+// True while the startup sound still has to be played or is playing.
+bool AudioPlayer_IsStartupSoundPending(void);
+// Ends playback like AudioPlayer_Exit() would (play position saved if configured so) and plays the shutdown
+// sound. False if there is none to play: not set, not in normal mode, file missing. Whether a shutdown
+// sound is appropriate at all is decided by the caller, see System.cpp. Call from the main loop task.
+bool AudioPlayer_PlayShutdownSound(void);
+bool AudioPlayer_IsShutdownSoundPlaying(void);
 bool Audio_Detect_Mode_HP(bool _state);
 void Audio_setTitle(const char *format, ...);
 time_t AudioPlayer_GetPlayTimeSinceStart(void);

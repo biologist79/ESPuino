@@ -114,7 +114,7 @@ void IrReceiver_Cyclic() {
 			}
 			case RC_SHUTDOWN: {
 				if (rcActionOk) {
-					System_RequestSleep();
+					System_RequestSleepByUser();
 					Log_Println("RC: Shutdown", LOGLEVEL_NOTICE);
 				}
 				break;

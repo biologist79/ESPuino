@@ -1595,6 +1595,50 @@
 										class="fas fa-circle-question"></i></a>
 							</div>
 							<div class="d-flex gap-2">
+								<input type="checkbox" id="startupSound" name="startupSound" value="false">
+								<label for="startupSound" data-i18n="general.options.startupSound"></label>
+								<a class="link-secondary" data-bs-toggle="popover"
+									data-i18n="[data-bs-content]general.options.startupSoundExp" tabindex="0"><i
+										class="fas fa-circle-question"></i></a>
+							</div>
+							<fieldset id="startupSoundSection" class="mb-2" data-visible="false" disabled>
+								<div class="row align-items-center">
+									<div class="col-sm-4 d-flex align-items-center gap-2">
+										<label for="startupSoundFile" class="col-form-label"
+											data-i18n="general.options.startupSoundFile"></label>
+										<a class="link-secondary" data-bs-toggle="popover"
+											data-i18n="[data-bs-content]general.options.startupSoundFileExp" tabindex="0"><i
+												class="fas fa-circle-question"></i></a>
+									</div>
+									<div class="col-sm-8">
+										<input type="text" class="form-control" id="startupSoundFile" name="startupSoundFile"
+											maxlength="255" placeholder="/ESPuino/announcements/startup.mp3">
+									</div>
+								</div>
+							</fieldset>
+							<div class="d-flex gap-2">
+								<input type="checkbox" id="shutdownSound" name="shutdownSound" value="false">
+								<label for="shutdownSound" data-i18n="general.options.shutdownSound"></label>
+								<a class="link-secondary" data-bs-toggle="popover"
+									data-i18n="[data-bs-content]general.options.shutdownSoundExp" tabindex="0"><i
+										class="fas fa-circle-question"></i></a>
+							</div>
+							<fieldset id="shutdownSoundSection" class="mb-2" data-visible="false" disabled>
+								<div class="row align-items-center">
+									<div class="col-sm-4 d-flex align-items-center gap-2">
+										<label for="shutdownSoundFile" class="col-form-label"
+											data-i18n="general.options.shutdownSoundFile"></label>
+										<a class="link-secondary" data-bs-toggle="popover"
+											data-i18n="[data-bs-content]general.options.shutdownSoundFileExp" tabindex="0"><i
+												class="fas fa-circle-question"></i></a>
+									</div>
+									<div class="col-sm-8">
+										<input type="text" class="form-control" id="shutdownSoundFile" name="shutdownSoundFile"
+											maxlength="255" placeholder="/ESPuino/announcements/shutdown.mp3">
+									</div>
+								</div>
+							</fieldset>
+							<div class="d-flex gap-2">
 								<input type="checkbox" id="pauseIfRfidRemoved" name="pauseIfRfidRemoved" value="false">
 								<label for="pauseIfRfidRemoved" data-i18n="general.options.pauseIfRfidRemoved"></label>
 								<a class="link-secondary" data-bs-toggle="popover"
@@ -4035,7 +4079,7 @@
 								postData("http://" + host + "/exploreraudio?path=" + encodeURIComponent(node.data.path) + "&playmode=" + playMode);
 							}
 						};
-						/* Use as the spoken low-battery warning (files only) */
+						/* Use as the spoken low-battery warning, as the startup or as the shutdown sound (files only) */
 						if (!node.data.directory && (/\.(mp3|m4a|wav|flac|ogg|opus|aac)$/i).test(node.data.path)) {
 							items.batWarnSound = {
 								label: () => i18next.t("files.context.useAsBatteryWarning"),
@@ -4048,6 +4092,28 @@
 									$('#nav-general-tab').tab('show');
 									$('#general-power-tab').tab('show');
 									toaster.info(i18next.t("files.context.useAsBatteryWarningDone"));
+								}
+							};
+							items.startupSound = {
+								label: () => i18next.t("files.context.useAsStartupSound"),
+								icon: "fas fa-power-off",
+								action: function (x) {
+									$('#startupSoundFile').val(node.data.path);
+									$('#startupSound').prop('checked', true).trigger('change');
+									$('#nav-general-tab').tab('show');
+									$('#general-playback-tab').tab('show');
+									toaster.info(i18next.t("files.context.useAsStartupSoundDone"));
+								}
+							};
+							items.shutdownSound = {
+								label: () => i18next.t("files.context.useAsShutdownSound"),
+								icon: "fas fa-moon",
+								action: function (x) {
+									$('#shutdownSoundFile').val(node.data.path);
+									$('#shutdownSound').prop('checked', true).trigger('change');
+									$('#nav-general-tab').tab('show');
+									$('#general-playback-tab').tab('show');
+									toaster.info(i18next.t("files.context.useAsShutdownSoundDone"));
 								}
 							};
 						}
@@ -4675,6 +4741,12 @@
 				$('#savePlayPosIntervalEnabled').prop('checked', genSettings.savePosInterval > 0);
 				$('#savePlayPosInterval').val(genSettings.savePosInterval > 0 ? genSettings.savePosInterval : 60).prop('disabled', !(genSettings.savePosInterval > 0));
 				$('#playLastRfidOnReboot').prop('checked', genSettings.playLastRfidOnReboot);
+				$('#startupSound').prop('checked', genSettings.startupSound);
+				$('#startupSoundFile').val(genSettings.startupSoundFile);
+				setSettingsSectionActive(document.getElementById('startupSoundSection'), genSettings.startupSound);
+				$('#shutdownSound').prop('checked', genSettings.shutdownSound);
+				$('#shutdownSoundFile').val(genSettings.shutdownSoundFile);
+				setSettingsSectionActive(document.getElementById('shutdownSoundSection'), genSettings.shutdownSound);
 				$('#pauseIfRfidRemoved').prop('checked', genSettings.pauseIfRfidRemoved);
 				$('#dontAcceptRfidTwice').prop('checked', genSettings.dontAcceptRfidTwice);
 				$('#dontAcceptRfidTwice').prop('disabled', genSettings.pauseIfRfidRemoved);
@@ -5371,6 +5443,10 @@
 					savePosRfidChge: $('#savePlayPosRfidChange').prop('checked'),
 					savePosInterval: $('#savePlayPosIntervalEnabled').prop('checked') ? (parseInt($('#savePlayPosInterval').val()) || 60) : 0,
 					playLastRfidOnReboot: $('#playLastRfidOnReboot').prop('checked'),
+					startupSound: $('#startupSound').prop('checked'),
+					startupSoundFile: $('#startupSoundFile').val(),
+					shutdownSound: $('#shutdownSound').prop('checked'),
+					shutdownSoundFile: $('#shutdownSoundFile').val(),
 					pauseIfRfidRemoved: $('#pauseIfRfidRemoved').prop('checked'),
 					dontAcceptRfidTwice: $('#dontAcceptRfidTwice').prop('checked'),
 					resumeOnSameRfid: $('#resumeOnSameRfid').prop('checked'),
@@ -6144,6 +6220,14 @@
 			/* The spoken low-battery warning gates its own file/repeat settings. */
 			$('#batWarnSound').on('change', function () {
 				setSettingsSectionActive(document.getElementById('batWarnSoundSection'), $(this).prop('checked'));
+			});
+
+			/* The startup and the shutdown sound gate their file setting. */
+			$('#startupSound').on('change', function () {
+				setSettingsSectionActive(document.getElementById('startupSoundSection'), $(this).prop('checked'));
+			});
+			$('#shutdownSound').on('change', function () {
+				setSettingsSectionActive(document.getElementById('shutdownSoundSection'), $(this).prop('checked'));
 			});
 
 			/* Auto-save playback position: the checkbox gates the interval input; default it when enabling. */
